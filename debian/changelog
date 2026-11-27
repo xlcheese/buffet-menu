@@ -1,3 +1,17 @@
+buffet-menu (0.1.2) UNRELEASED; urgency=medium
+
+  * A copy of Buffet Menu's folder run while the package is installed
+    leaves the menu entry, the start at login and the header bar module to
+    the installed one: they no longer point into a folder that may be
+    deleted later. A copy that hasn't been built uses the installed module.
+  * The applications check, each time they start, that the header bar
+    module they were given is still there, and use the installed one if
+    it isn't.
+  * The installed Buffet Menu stops a copy of its folder still running
+    (started at login before it was installed, say) and takes its place.
+
+ -- Wesley Hayslip <xl_cheese@hotmail.com>  Fri, 27 Nov 2026 12:00:00 +0000
+
 buffet-menu (0.1.1) unstable; urgency=medium
 
   * Check boxes and radio buttons in the Buffet menu are drawn with the

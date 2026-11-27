@@ -69,8 +69,8 @@ DEBUG = bool(os.environ.get("BUFFET_MENU_DEBUG"))
 # buffet-menu. Otherwise it runs from a copy of its folder, and puts them in the user's own folders
 INSTALLED = os.path.abspath(__file__).startswith("/usr/")
 # Where the package puts the program. A copy of the folder run while the package is installed leaves the menu
-# entry and the start at login to the installed one: they would point into the folder, and stop working once
-# it's deleted (a crash of the file manager showed it loading the module from a folder long gone, xl_cheese)
+# entry and the start at login to the installed one: they would point into the folder, and the applications
+# would go on loading the module from it after it's deleted
 PACKAGE_DIR = "/usr/lib/buffet-menu"
 PACKAGE_INSTALLED = INSTALLED or os.path.exists(os.path.join(PACKAGE_DIR, "buffet_menu.py"))
 # Buffet Menu's own module, built with build.sh: a header bar with the Buffet button, in the applications' windows.
@@ -965,5 +965,47 @@ class SettingsWindow(Gtk.ApplicationWindow):
         return True
 
 
+def running_copy():
+    """The folder that the running Buffet Menu was started from, if it's a copy of its folder, not the installed
+    one: None if none is running, or the installed one is."""
+    try:
+        bus = Gio.bus_get_sync(Gio.BusType.SESSION)
+        pid = bus.call_sync("org.freedesktop.DBus", "/org/freedesktop/DBus", "org.freedesktop.DBus",
+                            "GetConnectionUnixProcessID", GLib.Variant("(s)", (APP_ID,)), GLib.VariantType("(u)"),
+                            Gio.DBusCallFlags.NONE, 1000, None).unpack()[0]
+        with open(f"/proc/{pid}/cmdline", "rb") as source:
+            arguments = [argument.decode(errors="replace") for argument in source.read().split(b"\0")]
+        script = next((argument for argument in arguments if argument.endswith("buffet_menu.py")), None)
+        if script is None:
+            return None
+        # Started as python3 buffet_menu.py, from its folder
+        folder = os.path.dirname(os.path.realpath(os.path.join(os.readlink(f"/proc/{pid}/cwd"), script)))
+    except (GLib.Error, OSError):
+        return None
+    return None if folder == PACKAGE_DIR else folder
+
+
+def take_over_from_copy():
+    """Installed: a copy of Buffet Menu's folder still running (started at login before the package was installed,
+    say) is stopped, so that the installed one runs in its place. Buffet Menu runs once: otherwise the copy would
+    go on running, and the installed one would only pass it what it was asked to do."""
+    folder = running_copy()
+    if not INSTALLED or folder is None:
+        return
+    print(f"Buffet Menu was running from {folder}: stopping it, for the installed one", file=sys.stderr)
+    stopper = Gio.Application(application_id=APP_ID, flags=Gio.ApplicationFlags.HANDLES_COMMAND_LINE)
+    stopper.run(["buffet-menu", "--quit"])
+    bus = Gio.bus_get_sync(Gio.BusType.SESSION)
+    end = time.monotonic() + 5
+    while time.monotonic() < end:
+        owned = bus.call_sync("org.freedesktop.DBus", "/org/freedesktop/DBus", "org.freedesktop.DBus", "NameHasOwner",
+                              GLib.Variant("(s)", (APP_ID,)), GLib.VariantType("(b)"), Gio.DBusCallFlags.NONE, 1000,
+                              None).unpack()[0]
+        if not owned:
+            return
+        time.sleep(0.1)
+
+
 if __name__ == "__main__":
+    take_over_from_copy()
     sys.exit(BuffetMenuApp().run(sys.argv))
