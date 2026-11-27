@@ -65,8 +65,19 @@ LOADED_WINDOWS = 8
 BUILT_MENUS = 4
 # BUFFET_MENU_DEBUG=1 prints how long each menu took to show
 DEBUG = bool(os.environ.get("BUFFET_MENU_DEBUG"))
-# Buffet Menu's own module, built with build.sh: a header bar with the Buffet button, in the applications' windows
-HEADER_BAR_MODULE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "libbuffet-headerbar.so")
+# Installed from its package: its menu entry, icons and translations are the system's, and its command is
+# buffet-menu. Otherwise it runs from a copy of its folder, and puts them in the user's own folders
+INSTALLED = os.path.abspath(__file__).startswith("/usr/")
+# Where the package puts the program. A copy of the folder run while the package is installed leaves the menu
+# entry and the start at login to the installed one: they would point into the folder, and stop working once
+# it's deleted (a crash of the file manager showed it loading the module from a folder long gone, xl_cheese)
+PACKAGE_DIR = "/usr/lib/buffet-menu"
+PACKAGE_INSTALLED = INSTALLED or os.path.exists(os.path.join(PACKAGE_DIR, "buffet_menu.py"))
+# Buffet Menu's own module, built with build.sh: a header bar with the Buffet button, in the applications' windows.
+# A copy of the folder that hasn't been built uses the installed one's
+OWN_MODULE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "libbuffet-headerbar.so")
+PACKAGE_MODULE = os.path.join(PACKAGE_DIR, "libbuffet-headerbar.so")
+HEADER_BAR_MODULE = OWN_MODULE if os.path.exists(OWN_MODULE) or not os.path.exists(PACKAGE_MODULE) else PACKAGE_MODULE
 MODULE_FILES = ("/usr/lib/*/gtk-3.0/modules/libappmenu-gtk-module.so", "/usr/lib*/gtk-3.0/modules/libappmenu-gtk-module.so")
 INSTALL_COMMAND = "sudo apt install appmenu-gtk3-module gir1.2-keybinder-3.0"
 
@@ -77,9 +88,18 @@ LAUNCHER_SCRIPT = """#!/bin/sh
 BUFFET_MENU_APP="$1"
 shift
 export BUFFET_MENU_APP
+# Buffet Menu's header bar module: the first of these that's still there (a copy of Buffet Menu's folder that
+# wrote this may have been deleted since; then the installed one's)
+modules=appmenu-gtk-module
+for module in {header_bar_modules}; do
+    if [ -e "$module" ]; then
+        modules="$module:$modules"
+        break
+    fi
+done
 # Buffet Menu's module puts it back as it was, for the programs the application starts
 export BUFFET_MENU_GTK_MODULES="${{GTK_MODULES-}}"
-export GTK_MODULES="${{GTK_MODULES:+$GTK_MODULES:}}{modules}"
+export GTK_MODULES="${{GTK_MODULES:+$GTK_MODULES:}}$modules"
 exec "$@"
 """
 
@@ -282,12 +302,13 @@ def key_value(keyfile, group, key):
 def write_launcher():
     """The launcher, with Buffet Menu's module if it's built: it gives the applications their header bar with the
     Buffet button, and hides their menu bars while Buffet Menu runs."""
-    modules = ["appmenu-gtk-module"]
-    if os.path.exists(HEADER_BAR_MODULE):
-        modules.insert(0, HEADER_BAR_MODULE)
+    modules = []
+    for module in (HEADER_BAR_MODULE, PACKAGE_MODULE):
+        if os.path.exists(module) and module not in modules:
+            modules.append(module)
     os.makedirs(DATA_DIR, exist_ok=True)
     with open(LAUNCHER, "w", encoding="utf-8") as target:
-        target.write(LAUNCHER_SCRIPT.format(modules=":".join(modules)))
+        target.write(LAUNCHER_SCRIPT.format(header_bar_modules=" ".join(shlex.quote(m) for m in modules)))
     os.chmod(LAUNCHER, 0o755)
 
 
@@ -359,22 +380,19 @@ def app_name(app):
     return info.get_display_name() if info else app
 
 
-# Installed from its package: its menu entry, icons and translations are the system's, and its command is
-# buffet-menu. Otherwise it runs from a copy of its folder, and puts them in the user's own folders
-INSTALLED = os.path.abspath(__file__).startswith("/usr/")
-
-
 def program_command():
-    """The command that starts Buffet Menu, for its menu entry and for starting at login."""
-    if INSTALLED:
+    """The command that starts Buffet Menu, for its menu entry and for starting at login: the installed one's
+    whenever the package is installed, even from a copy of the folder."""
+    if PACKAGE_INSTALLED:
         return "buffet-menu"
     return f"{shlex.quote(sys.executable)} {shlex.quote(os.path.abspath(__file__))}"
 
 
 def write_own_entries():
     """Buffet Menu's own menu entry, so that it appears among the applications, and its icons. Installed, the
-    package has them: the entry that a copy of its folder wrote earlier is removed, as it would hide the package's."""
-    if INSTALLED:
+    package has them: the entry that a copy of its folder wrote earlier is removed, as it would hide the package's
+    (and starts nothing once that folder is deleted). A copy of the folder leaves them to the package too."""
+    if PACKAGE_INSTALLED:
         if os.path.exists(OWN_DESKTOP_FILE):
             os.remove(OWN_DESKTOP_FILE)
         return
