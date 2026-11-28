@@ -88,6 +88,12 @@ LAUNCHER_SCRIPT = """#!/bin/sh
 BUFFET_MENU_APP="$1"
 shift
 export BUFFET_MENU_APP
+# On a Wayland desktop, through XWayland: the module and the Buffet menu need X11 (the module puts it back as it
+# was, for the programs the application starts)
+if [ -z "${{GDK_BACKEND+set}}" ] && [ -n "$DISPLAY" ]; then
+    export BUFFET_MENU_GDK_BACKEND=unset
+    export GDK_BACKEND=x11
+fi
 # Buffet Menu's header bar module: the first of these that's still there (a copy of Buffet Menu's folder that
 # wrote this may have been deleted since; then the installed one's)
 modules=appmenu-gtk-module

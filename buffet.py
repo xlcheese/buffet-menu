@@ -9,11 +9,22 @@ its own copy of this, for the Buffet Menu challenge (buffet_challenge.py), which
 import json
 import os
 
-import gi
+# The Buffet menu places its pop-ups itself, and reads other windows' X11 properties, which Wayland doesn't allow.
+# On a Wayland desktop it runs through XWayland (X11), and on Wayland itself only if there's no XWayland. GTK chooses
+# when Gdk is first imported (PyGObject connects to the display then), so the choice comes first; it's taken back
+# right after, for the programs started from here
+CHOOSING_X11 = "GDK_BACKEND" not in os.environ and bool(os.environ.get("DISPLAY"))
+if CHOOSING_X11:
+    os.environ["GDK_BACKEND"] = "x11"
+
+import gi  # noqa: E402
 gi.require_version("Gdk", "3.0")
 gi.require_version("Gtk", "3.0")
 gi.require_version("Pango", "1.0")
-from gi.repository import Gdk, GLib, Gtk, Pango
+from gi.repository import Gdk, GLib, Gtk, Pango  # noqa: E402
+
+if CHOOSING_X11:
+    del os.environ["GDK_BACKEND"]
 
 from i18n import _  # noqa: E402
 

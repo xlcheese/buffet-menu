@@ -649,6 +649,10 @@ restore_environment (void)
     g_unsetenv ("GTK_MODULES");
   g_unsetenv ("BUFFET_MENU_GTK_MODULES");
   g_unsetenv ("BUFFET_MENU_APP");
+  /* Started through XWayland by the launcher, on a Wayland desktop */
+  if (g_strcmp0 (g_getenv ("BUFFET_MENU_GDK_BACKEND"), "unset") == 0)
+    g_unsetenv ("GDK_BACKEND");
+  g_unsetenv ("BUFFET_MENU_GDK_BACKEND");
 }
 
 /* Where the translations are: beside the module, in a copy of Buffet Menu's folder (build.sh puts them there), or
