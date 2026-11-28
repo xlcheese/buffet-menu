@@ -1,4 +1,4 @@
-buffet-menu (0.1.2) UNRELEASED; urgency=medium
+buffet-menu (0.1.2) unstable; urgency=medium
 
   * A copy of Buffet Menu's folder run while the package is installed
     leaves the menu entry, the start at login and the header bar module to
@@ -14,7 +14,7 @@ buffet-menu (0.1.2) UNRELEASED; urgency=medium
     bar: as native Wayland programs, the menu opened in the middle of the
     screen. Programs started from those applications choose for themselves.
 
- -- Wesley Hayslip <xl_cheese@hotmail.com>  Fri, 27 Nov 2026 12:00:00 +0000
+ -- Wesley Hayslip <xl_cheese@hotmail.com>  Sat, 28 Nov 2026 12:00:00 +0000
 
 buffet-menu (0.1.1) unstable; urgency=medium
 
