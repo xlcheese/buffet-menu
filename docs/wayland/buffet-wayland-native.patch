@@ -1,0 +1,440 @@
+diff --git a/buffet.py b/buffet.py
+index 07be0da..38abef6 100644
+--- a/buffet.py
++++ b/buffet.py
+@@ -1,5 +1,7 @@
+ # A copy of buffet.py from Buffet Menu, https://github.com/xlcheese/buffet-menu (release 0.1.1),
+ # by the same author and under the same license (GPL-3.0-or-later). Changes there are copied here.
++# Added here for xl-Calculator: the Wayland mode (BuffetMenu.native), pop-ups attached to the window and placed
++# in its coordinates, for when xl-Calculator runs on Wayland itself (Preferences → Menu → Wayland pop-ups).
+ """Buffet menu: every menu of a GTK 3 application at once, in rows of columns, in a pop-up under its header bar.
+ 
+ The library that Buffet Menu (buffet_menu.py) uses: the buffet menu itself (BuffetMenu), with its settings and
+@@ -7,6 +9,7 @@ their dialog (PreferencesDialog). buffet_menu_test.py is the test window it star
+ its own copy of this, for the Buffet Menu challenge (buffet_challenge.py), which is shared as those two files.
+ """
+ 
++import ctypes
+ import json
+ import os
+ 
+@@ -69,6 +72,10 @@ WIDTH_SCREEN = "screen"    # as wide as the screen
+ SHORTCUTS_SHOW = "show"         # next to each item, as in other menus
+ SHORTCUTS_TOOLTIP = "tooltip"   # in a tooltip when pointing at an item: narrower menus
+ SHORTCUTS_HIDE = "hide"         # not at all: the narrowest menus
++# On Wayland: how far past the screen's corners the measuring pop-ups ask to open (see ScreenMeasure), and how
++# long to wait for the window manager's answer
++MEASURE_FAR = 30000
++MEASURE_TIMEOUT_MS = 400
+ DEFAULT_SETTINGS = {"layout": None, "per-row": 4, "width": WIDTH_WINDOW, "no-room": NO_ROOM_MOVE,
+                     "rows": ROWS_LINED, "shortcuts": SHORTCUTS_SHOW}
+ # A real application would keep these in GSettings. The test window keeps them in a small file.
+@@ -324,6 +331,97 @@ def screen_rect(widget):
+     return origin[-2] + x, origin[-1] + y, widget.get_allocated_width(), widget.get_allocated_height()
+ 
+ 
++def on_wayland(widget):
++    """Whether GTK is running on Wayland itself (not through XWayland)."""
++    return type(widget.get_display()).__name__ == "GdkWaylandDisplay"
++
++
++def rectangle(x, y, width, height):
++    rect = Gdk.Rectangle()
++    rect.x, rect.y, rect.width, rect.height = x, y, width, height
++    return rect
++
++
++class RectPointer:
++    """A rectangle from the moved-to-rect signal, which PyGObject passes as a bare pointer."""
++
++    def __init__(self, pointer):
++        self.x, self.y, self.width, self.height = (ctypes.c_int * 4).from_address(pointer)
++
++
++class ScreenMeasure:
++    """Where the usable part of the screen is, measured on Wayland, where a program isn't told where its window is.
++
++    Two invisible one-pixel pop-ups ask to open far past the top-left and the bottom-right corners of the
++    screen; the window manager slides each one back onto the usable area (the screen less its panels), and
++    says where it put it, relative to the window. done() is called with that area as a Gdk.Rectangle in the
++    window's coordinates, or with None if the window manager doesn't slide pop-ups or doesn't answer."""
++
++    def __init__(self, window, done):
++        self.window = window
++        self.done = done
++        self.corners = []
++        self.probe = None
++        self.timeout = None
++        self.measure(-1)
++
++    def measure(self, sign):
++        probe = Gtk.Window(type=Gtk.WindowType.POPUP)
++        probe.set_type_hint(Gdk.WindowTypeHint.DROPDOWN_MENU)
++        probe.set_transient_for(self.window)
++        probe.set_app_paintable(True)
++        visual = probe.get_screen().get_rgba_visual()
++        if visual is not None:
++            probe.set_visual(visual)
++        probe.connect("draw", self.on_draw)
++        probe.set_size_request(1, 1)
++        probe.realize()
++        far = sign * MEASURE_FAR
++        probe.get_window().connect("moved-to-rect", self.on_moved, far)
++        probe.get_window().move_to_rect(rectangle(0, 0, 1, 1), Gdk.Gravity.NORTH_WEST, Gdk.Gravity.NORTH_WEST,
++                                        Gdk.AnchorHints.SLIDE, far, far)
++        self.probe = probe
++        self.timeout = GLib.timeout_add(MEASURE_TIMEOUT_MS, self.finish, None)
++        probe.show()
++
++    @staticmethod
++    def on_draw(_probe, cr):
++        cr.set_operator(0)      # CLEAR: nothing to see
++        cr.paint()
++        return True
++
++    def on_moved(self, _window, _flipped, final, _flipped_x, _flipped_y, far):
++        final = RectPointer(final)
++        if self.timeout is None:
++            return
++        GLib.source_remove(self.timeout)
++        self.timeout = None
++        probe, self.probe = self.probe, None
++        GLib.idle_add(lambda: probe.destroy() and False)
++        if (final.x, final.y) == (far, far):
++            # Not slid: this window manager can't say where the screen is
++            GLib.idle_add(self.finish, None)
++            return
++        self.corners.append((final.x, final.y))
++        if len(self.corners) == 1:
++            GLib.idle_add(lambda: self.measure(1) and False)
++        else:
++            (left, top), (right, bottom) = self.corners
++            GLib.idle_add(self.finish, rectangle(left, top, right + 1 - left, bottom + 1 - top))
++
++    def finish(self, area):
++        if self.timeout is not None:
++            GLib.source_remove(self.timeout)
++            self.timeout = None
++        if self.probe is not None:
++            self.probe.destroy()
++            self.probe = None
++        done, self.done = self.done, None
++        if done is not None:
++            done(area)
++        return False
++
++
+ class Level:
+     """An open submenu: the item it belongs to, its column, and its pop-up window."""
+ 
+@@ -378,6 +476,13 @@ class BuffetMenu:
+         self.levels = []        # the open submenus, from the outermost
+         self.sub_popups = []    # a pop-up window for each depth of submenu, kept for the next time
+         self.shortcuts = SHORTCUTS_SHOW
++        # On Wayland itself, the pop-ups are attached to the window, and placed in its coordinates (see place_popup())
++        self.native = on_wayland(header)
++        self.origins = {}       # on Wayland: each pop-up's Gdk window, and where it is in the window's coordinates
++        self.screen = None      # on Wayland: the usable part of the screen, in the window's coordinates
++        self.measured = False   # on Wayland: whether the window manager said where that is
++        self.opening = 0        # on Wayland: counts the openings, which wait for the screen to be measured
++        self.pointer_moved = False  # on Wayland: whether the pointer has moved over the menu since it opened
+         self.columns = [BuffetColumn(title, entries, [], self) for title, entries in menus]
+         self.places = {}   # column: (row, position in the row)
+ 
+@@ -388,6 +493,10 @@ class BuffetMenu:
+         self.popup.connect("key-release-event", self.on_key_release)
+         self.popup.add_events(Gdk.EventMask.BUTTON_RELEASE_MASK)
+         self.popup.connect("button-release-event", self.on_release_elsewhere)
++        if self.native:
++            self.watch_popup(self.popup)
++            self.popup.add_events(Gdk.EventMask.POINTER_MOTION_MASK)
++            self.popup.connect("motion-notify-event", self.on_motion)
+ 
+         # Shown only when the menu has to cover the header bar: the Buffet icon, where the header bar's one is
+         # hidden under the menu, to close it
+@@ -422,6 +531,13 @@ class BuffetMenu:
+         if self.is_open:
+             return
+         self.is_open = True
++        if self.native:
++            # The screen is measured first (see ScreenMeasure): the menu is laid out and placed from that
++            self.opening += 1
++            opening, event = self.opening, Gtk.get_current_event()
++            ScreenMeasure(self.header.get_toplevel(),
++                          lambda area: self.open_native(keyboard, column, event, opening, area))
++            return
+         self.style_headings()
+         self.lay_out()
+         self.place()
+@@ -437,6 +553,66 @@ class BuffetMenu:
+             self.select(self.first_enabled((column or self.columns[0]).items) or self.first_enabled(self.main_items()))
+         self.on_opened()
+ 
++    def open_native(self, keyboard, column, event, opening, area):
++        """Opens the menu on Wayland, once the screen is measured: a pop-up attached to the window, which takes the
++        mouse and keyboard as it's shown (the window manager closes it on a click in another program)."""
++        if not self.is_open or opening != self.opening:
++            return      # closed again meanwhile
++        self.measured = area is not None
++        self.screen = area
++        self.style_headings()
++        self.lay_out()
++        self.place()
++        self.show_access_keys(keyboard)
++        self.set_button_active(True)
++        if not self.grab_popup(self.popup, event):
++            self.close()
++            return
++        self.popup.grab_add()
++        self.pointer_moved = False
++        toplevel = self.header.get_toplevel().get_window()
++        pointer = toplevel.get_display().get_default_seat().get_pointer()
++        self.pointer = tuple(int(v) for v in toplevel.get_device_position(pointer)[1:3])
++        if keyboard:
++            self.select(self.first_enabled((column or self.columns[0]).items) or self.first_enabled(self.main_items()))
++        self.on_opened()
++
++    def grab_popup(self, popup, event=None):
++        """On Wayland: shows a pop-up as it takes the mouse and keyboard. It must be shown from inside the grab:
++        shown first, Wayland makes it a pop-up that can't take them, nor have submenus."""
++        popup.node.show_all()
++        window = popup.get_window()
++        status = window.get_display().get_default_seat().grab(
++            window, Gdk.SeatCapabilities.ALL, True, None, event or Gtk.get_current_event(),
++            lambda _seat, _window, *_data: popup.show(), None)
++        return status == Gdk.GrabStatus.SUCCESS
++
++    def clear_hover(self):
++        """On Wayland: the button doesn't learn that the pointer left it while the menu had the mouse, so it would
++        stay highlighted after the menu closes, unless the pointer is still on it (closing the menu with it)."""
++        toplevel = self.button.get_toplevel().get_window()
++        if toplevel is None:
++            return
++        pointer = toplevel.get_display().get_default_seat().get_pointer()
++        under = pointer.get_window_at_position()[0]
++        if under is not None and under.get_toplevel() == toplevel:
++            x, y = toplevel.get_device_position(pointer)[1:3]
++            bx, by = self.button.translate_coordinates(self.button.get_toplevel(), 0, 0)
++            if bx <= x < bx + self.button.get_allocated_width() and by <= y < by + self.button.get_allocated_height():
++                return
++        self.button.unset_state_flags(Gtk.StateFlags.PRELIGHT)
++
++    def watch_popup(self, popup):
++        """On Wayland: notices when the window manager closes the menu itself (a click in another program)."""
++        popup.connect("window-state-event", self.on_window_state)
++
++    def on_window_state(self, popup, event):
++        withdrawn = event.changed_mask & event.new_window_state & Gdk.WindowState.WITHDRAWN
++        if withdrawn and self.is_open and (popup is self.popup or any(level.popup is popup for level in self.levels)):
++            # Release the grabs too: otherwise the hidden menu keeps the mouse, and the window can't be moved
++            self.close()
++        return False
++
+     def grab_input(self, tries):
+         """Takes the mouse and keyboard. Opened with a keyboard shortcut, the keys may still be held, and the
+         window manager may have the keyboard for a moment: tried again a few times, and if it still can't have
+@@ -468,8 +644,10 @@ class BuffetMenu:
+         self.is_open = False
+         self.close_levels(0)
+         self.select(None)
++        if self.native:
++            self.clear_hover()
+         self.popup.grab_remove()
+-        self.popup.get_window().get_display().get_default_seat().ungrab()
++        self.popup.get_display().get_default_seat().ungrab()
+         self.popup.hide()
+         self.set_button_active(False)
+ 
+@@ -671,27 +849,88 @@ class BuffetMenu:
+             self.cover_bar.show()
+             size = self.popup.get_preferred_size()[1]
+             y = max(workarea.y, bottom - size.height)
+-        self.popup.move(x, y)
++        self.place_popup(self.popup, self.header, x, y)
++
++    def place_popup(self, popup, anchor, x, y):
++        """Puts a pop-up at (x, y): on the screen, or on Wayland, in the window's coordinates, attached to the
++        window or the pop-up that the anchor (the header bar, or a submenu's item) is in."""
++        if not self.native:
++            popup.move(x, y)
++            return
++        parent = anchor.get_toplevel()
++        popup.set_transient_for(parent)
++        popup.realize()
++        # From a corner of the anchor, which is inside its window, as Wayland asks
++        ax, ay = anchor.translate_coordinates(parent, 0, 0)
++        px, py = self.origins.get(parent.get_window(), (0, 0))
++        hints = Gdk.AnchorHints.SLIDE
++        if not self.measured:
++            # Placed without knowing where the screen is: the window manager keeps it on the screen, if it can
++            hints |= Gdk.AnchorHints.FLIP
++        self.origins[popup.get_window()] = (x, y)
++        if not getattr(popup, "watching_moves", False):
++            popup.get_window().connect("moved-to-rect", self.on_popup_moved, parent.get_window())
++            popup.watching_moves = True
++        popup.get_window().move_to_rect(rectangle(ax, ay, 1, 1), Gdk.Gravity.NORTH_WEST, Gdk.Gravity.NORTH_WEST,
++                                        hints, x - px - ax, y - py - ay)
++
++    def on_popup_moved(self, window, _flipped, final, _flipped_x, _flipped_y, parent):
++        """On Wayland: where the window manager put a pop-up, if it moved it."""
++        final = RectPointer(final)
++        px, py = self.origins.get(parent, (0, 0))
++        self.origins[window] = (px + final.x, py + final.y)
++
++    def rect_of(self, widget):
++        """Where a widget is, as (x, y, width, height): on the screen, or on Wayland, in the window's coordinates."""
++        if not self.native:
++            return screen_rect(widget)
++        toplevel = widget.get_toplevel()
++        x, y = widget.translate_coordinates(toplevel, 0, 0)
++        ox, oy = self.origins.get(toplevel.get_window(), (0, 0))
++        return ox + x, oy + y, widget.get_allocated_width(), widget.get_allocated_height()
++
++    def event_point(self, event):
++        """Where a mouse event happened: on the screen, or on Wayland, in the window's coordinates."""
++        if not self.native:
++            return int(event.x_root), int(event.y_root)
++        window, x, y = event.window, event.x, event.y
++        while window is not None and window.get_window_type() == Gdk.WindowType.CHILD:
++            dx, dy = window.get_position()
++            x, y = x + dx, y + dy
++            window = window.get_parent()
++        ox, oy = self.origins.get(window, (0, 0))
++        return int(ox + x), int(oy + y)
+ 
+     # Where the menu belongs. A program that shows the menu of another application's window replaces these.
+ 
+     def header_rect(self):
+         """Where the header bar is on the screen, as (x, y, width, height)."""
+-        return screen_rect(self.header)
++        return self.rect_of(self.header)
+ 
+     def button_rect(self):
+         """Where the button that opens the menu is on the screen, as (x, y, width, height)."""
+-        return screen_rect(self.button)
++        return self.rect_of(self.button)
+ 
+     def set_button_active(self, active):
+         self.button.set_active(active)
+ 
+     def workarea(self):
++        if self.native:
++            return self.screen if self.screen is not None else self.guessed_screen()
+         display = self.header.get_display()
+         window = self.header.get_toplevel().get_window()
+         monitor = display.get_monitor_at_window(window) if window else display.get_monitor(0)
+         return monitor.get_workarea()
+ 
++    def guessed_screen(self):
++        """On Wayland, when the window manager doesn't say where the screen is: the monitor's size, as if the
++        window were in its top-left corner."""
++        display = self.header.get_display()
++        window = self.header.get_toplevel().get_window()
++        monitor = display.get_monitor_at_window(window) if window else display.get_monitor(0)
++        area = monitor.get_workarea()
++        return rectangle(0, 0, area.width, area.height)
++
+     def style_headings(self):
+         """Makes the menu titles 2 px larger than the items, and darker on a light theme (lighter on a dark
+         one), unless the theme sets their colour itself. Each time the menu opens, from the theme's colours as they
+@@ -743,6 +982,15 @@ class BuffetMenu:
+         while len(self.sub_popups) <= depth:
+             popup = BuffetPopup()
+             Gtk.WindowGroup().add_window(popup)
++            if self.native:
++                # On Wayland the innermost submenu has the keyboard, and the window manager closes them all
++                popup.connect("key-press-event", self.on_key_press)
++                popup.connect("key-release-event", self.on_key_release)
++                popup.add_events(Gdk.EventMask.BUTTON_PRESS_MASK)
++                popup.connect("button-press-event", self.on_press_outside)
++                self.watch_popup(popup)
++                popup.add_events(Gdk.EventMask.POINTER_MOTION_MASK)
++                popup.connect("motion-notify-event", self.on_motion)
+             self.sub_popups.append(popup)
+         return self.sub_popups[depth]
+ 
+@@ -757,7 +1005,7 @@ class BuffetMenu:
+             workarea = self.workarea()
+             popup.set_content(scrolling(column, workarea.width, workarea.height - MENU_FRAME))
+             size = popup.get_preferred_size()[1]
+-            x, y, width, height = screen_rect(item)
++            x, y, width, height = self.rect_of(item)
+             right, bottom = workarea.x + workarea.width, workarea.y + workarea.height
+             if x + width + size.width > right:
+                 # To the right of the item, or to its left if there's no room on the right
+@@ -765,9 +1013,13 @@ class BuffetMenu:
+             else:
+                 x += width
+             y = max(workarea.y, min(y, bottom - size.height))
+-            popup.move(x, y)
+-            popup.show_all()
++            self.place_popup(popup, item, x, y)
+             self.levels.append(Level(item, column, popup))
++            if not self.native:
++                popup.show_all()
++            elif not self.grab_popup(popup):
++                self.levels.pop()
++                return
+             self.show_access_keys(self.access_keys)
+         if select_first and self.first_enabled(self.levels[depth].column.items):
+             self.select(self.first_enabled(self.levels[depth].column.items))
+@@ -818,7 +1070,11 @@ class BuffetMenu:
+     def on_item_enter(self, item, event):
+         # Only when the pointer moves onto the item, not when the item moves under it as the menu scrolls or
+         # changes, as in other menus
+-        pointer = (int(event.x_root), int(event.y_root))
++        if self.native and not self.pointer_moved:
++            # On Wayland, GTK sends one as the menu opens, with the pointer worked out from where it thinks
++            # the window is on the screen, which it doesn't know: often an item the pointer isn't on
++            return False
++        pointer = self.event_point(event)
+         if pointer == self.pointer:
+             return False
+         self.pointer = pointer
+@@ -830,6 +1086,20 @@ class BuffetMenu:
+         self.select(item)
+         return False
+ 
++    def on_motion(self, _popup, event):
++        """On Wayland: the first time the pointer moves over the menu, the item under it is the one it's on."""
++        if not self.pointer_moved:
++            self.pointer_moved = True
++            x, y = self.event_point(event)
++            items = [item for level in reversed(self.levels) for item in level.column.items] + self.main_items()
++            for item in items:
++                if item.get_mapped():
++                    ix, iy, width, height = self.rect_of(item)
++                    if ix <= x < ix + width and iy <= y < iy + height:
++                        self.on_item_enter(item, event)
++                        break
++        return False
++
+     def on_item_leave(self, item, event):
+         if event.detail != Gdk.NotifyType.INFERIOR and self.selected is item and not self.is_parent(item):
+             self.select(None)
+@@ -843,13 +1113,23 @@ class BuffetMenu:
+     def on_press_outside(self, _popup, event):
+         # Clicks elsewhere, and on the submenus, arrive here because of the grab
+         popups = [self.popup] + [level.popup for level in self.levels]
++        if self.native:
++            # On Wayland, the window manager closes the menu on a click in another program; a click in this
++            # one's own window (the Buffet button too) closes it here. GTK gives the click to the menu, as if
++            # it were on it: the window it's really on is the one under the pointer
++            under = event.get_device().get_window_at_position()[0] if event.get_device() else None
++            window = under.get_toplevel() if under is not None else None
++            if window not in [popup.get_window() for popup in popups]:
++                self.close()
++            return True
+         if not any(self.on_popup(popup, event.x_root, event.y_root) for popup in popups):
+             self.close()
+         return True
+ 
+     def on_release_elsewhere(self, _popup, event):
+-        """Chooses the item under the mouse, for clicks that the grab sends here instead of to the item."""
+-        if event.button == Gdk.BUTTON_PRIMARY:
++        """Chooses the item under the mouse, for clicks that the grab sends here instead of to the item. (Not on
++        Wayland, where each submenu takes the mouse itself, so its items get their clicks.)"""
++        if event.button == Gdk.BUTTON_PRIMARY and not self.native:
+             items = [item for level in reversed(self.levels) for item in level.column.items]
+             for item in items + self.main_items():
+                 if item.get_mapped():
