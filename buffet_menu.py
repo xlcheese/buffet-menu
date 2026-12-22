@@ -58,6 +58,8 @@ ICON_FILES = (("buffet-menu.svg", "scalable", APP_ICON_NAME),
               ("buffet-menu-16.svg", "16x16", APP_ICON_NAME))
 # Marks the applications' menu entries that Buffet Menu wrote, so that it only ever removes its own
 MARK = "X-Buffet-Menu"
+BUTTON_END = "end"        # the Buffet button at the right of the header bar, next to the window buttons
+BUTTON_START = "start"    # at the far left, where a menu bar's File menu would be
 DEFAULT_SHORTCUT = "<Control><Alt>n"
 # How many windows' menus are kept loaded, to show them without waiting
 LOADED_WINDOWS = 8
@@ -88,6 +90,8 @@ LAUNCHER_SCRIPT = """#!/bin/sh
 BUFFET_MENU_APP="$1"
 shift
 export BUFFET_MENU_APP
+# Where the module puts the Buffet button: start (the far left) or end (the right)
+export BUFFET_MENU_BUTTON_SIDE={button_side}
 # On a Wayland desktop, through XWayland: the module and the Buffet menu need X11 (the module puts it back as it
 # was, for the programs the application starts)
 if [ -z "${{GDK_BACKEND+set}}" ] && [ -n "$DISPLAY" ]; then
@@ -113,7 +117,9 @@ exec "$@"
 # Settings: the service's, and those of each application's Buffet menu
 
 def load_settings():
-    settings = {"shortcut": DEFAULT_SHORTCUT, "apps": {}}
+    # button-side: where the Buffet button goes in the applications' header bars, "end" (at the right, next to the
+    # window buttons) or "start" (at the far left)
+    settings = {"shortcut": DEFAULT_SHORTCUT, "button-side": BUTTON_END, "apps": {}}
     try:
         with open(SETTINGS_FILE, encoding="utf-8") as source:
             settings.update(json.load(source))
@@ -305,16 +311,20 @@ def key_value(keyfile, group, key):
         return None
 
 
-def write_launcher():
+def write_launcher(button_side=None):
     """The launcher, with Buffet Menu's module if it's built: it gives the applications their header bar with the
-    Buffet button, and hides their menu bars while Buffet Menu runs."""
+    Buffet button (on the side the settings say), and hides their menu bars while Buffet Menu runs."""
+    if button_side not in (BUTTON_START, BUTTON_END):
+        button_side = load_settings().get("button-side")
+    button_side = BUTTON_START if button_side == BUTTON_START else BUTTON_END
     modules = []
     for module in (HEADER_BAR_MODULE, PACKAGE_MODULE):
         if os.path.exists(module) and module not in modules:
             modules.append(module)
     os.makedirs(DATA_DIR, exist_ok=True)
     with open(LAUNCHER, "w", encoding="utf-8") as target:
-        target.write(LAUNCHER_SCRIPT.format(header_bar_modules=" ".join(shlex.quote(m) for m in modules)))
+        target.write(LAUNCHER_SCRIPT.format(header_bar_modules=" ".join(shlex.quote(m) for m in modules),
+                                            button_side=button_side))
     os.chmod(LAUNCHER, 0o755)
 
 
@@ -831,7 +841,14 @@ class SettingsWindow(Gtk.ApplicationWindow):
         self.shortcut_button.set_sensitive(Keybinder is not None)
         login = Gtk.Switch(active=os.path.exists(AUTOSTART_FILE), halign=Gtk.Align.START)
         login.connect("notify::active", self.on_start_at_login)
-        rows = ((_("Keyboard shortcut"), self.shortcut_button, _("Shows the Buffet menu of the active window")),
+        button_side = Gtk.ComboBoxText(halign=Gtk.Align.START)
+        button_side.append(BUTTON_END, _("On the right"))
+        button_side.append(BUTTON_START, _("At the far left"))
+        button_side.set_active_id(app.settings.get("button-side", BUTTON_END))
+        button_side.connect("changed", self.on_button_side)
+        rows = ((_("Buffet button"), button_side,
+                 _("Where it sits in the header bar, for the applications opened from now on")),
+                (_("Keyboard shortcut"), self.shortcut_button, _("Shows the Buffet menu of the active window")),
                 (_("Start at login"), login, _("Without it, the menu bars come back until Buffet Menu is started")))
         for row, (label, widget, note_text) in enumerate(rows):
             grid.attach(Gtk.Label(label=label, xalign=0), 0, row, 1, 1)
@@ -932,6 +949,12 @@ class SettingsWindow(Gtk.ApplicationWindow):
                                               title=_("Buffet menu of {application}").format(application=name))
             self.preferences[app] = dialog
         dialog.present()
+
+    def on_button_side(self, combo):
+        # For the applications opened from now on: the launcher tells the module
+        self.app.settings["button-side"] = combo.get_active_id()
+        save_settings(self.app.settings)
+        write_launcher(combo.get_active_id())
 
     def on_start_at_login(self, switch, _param):
         set_autostart(switch.get_active())

@@ -6,9 +6,9 @@
 #, fuzzy
 msgid ""
 msgstr ""
-"Project-Id-Version: Buffet Menu 0.1.0\n"
+"Project-Id-Version: Buffet Menu 0.1.2\n"
 "Report-Msgid-Bugs-To: https://github.com/xlcheese/buffet-menu/issues\n"
-"POT-Creation-Date: 2026-11-07 05:33+0000\n"
+"POT-Creation-Date: 2026-12-22 15:47+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -18,355 +18,372 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=INTEGER; plural=EXPRESSION;\n"
 
-#: buffet_menu.py:124
+#: buffet_menu.py:156
 msgid ""
 "Buffet Menu's own module, for the header bar: run ./build.sh in Buffet "
 "Menu's folder (it needs build-essential and libgtk-3-dev)"
 msgstr ""
 
-#: buffet_menu.py:127
+#: buffet_menu.py:159
 msgid "appmenu-gtk3-module (to read the applications' menus)"
 msgstr ""
 
-#: buffet_menu.py:129
+#: buffet_menu.py:161
 msgid "gir1.2-keybinder-3.0 (for the keyboard shortcut)"
 msgstr ""
 
-#: buffet_menu.py:516
+#: buffet_menu.py:550
 msgid "This window doesn't have the Buffet menu"
 msgstr ""
 
-#: buffet_menu.py:517
+#: buffet_menu.py:551
 msgid ""
 "Add its application in Buffet Menu's settings, then close and reopen it."
 msgstr ""
 
-#: buffet_menu.py:525
+#: buffet_menu.py:559
 #, python-brace-format
 msgid "{application} has no menu bar"
 msgstr ""
 
-#: buffet_menu.py:526
+#: buffet_menu.py:560
 msgid "Its menus can't be shown as a Buffet menu."
 msgstr ""
 
-#: buffet_menu.py:615
+#: buffet_menu.py:649
 msgid "It has a header bar of its own."
 msgstr ""
 
-#: buffet_menu.py:615
+#: buffet_menu.py:649
 msgid "It has no menu bar."
 msgstr ""
 
-#: buffet_menu.py:616
+#: buffet_menu.py:650
 #, python-brace-format
 msgid "{application} can't have the Buffet menu"
 msgstr ""
 
-#: buffet_menu.py:617
+#: buffet_menu.py:651
 msgid ""
 "It was taken off Buffet Menu's list, and will be as before when you reopen "
 "it."
 msgstr ""
 
-#: buffet_menu.py:726
+#: buffet_menu.py:760
 #, python-brace-format
 msgid "Settings of the Buffet menu of {application}"
 msgstr ""
 
-#: buffet_menu.py:738 buffet_menu.py:741
+#: buffet_menu.py:772 buffet_menu.py:775
 msgid "Buffet Menu"
 msgstr ""
 
-#: buffet_menu.py:741 data/io.github.xlcheese.BuffetMenu.desktop.in:5
+#: buffet_menu.py:775 data/io.github.xlcheese.BuffetMenu.desktop.in:5
 msgid "Every menu of your applications at once"
 msgstr ""
 
-#: buffet_menu.py:751
+#: buffet_menu.py:785
 msgid "Buffet Menu needs some packages that aren't installed:"
 msgstr ""
 
-#: buffet_menu.py:753
+#: buffet_menu.py:787
 msgid "Install them with:"
 msgstr ""
 
-#: buffet_menu.py:763
+#: buffet_menu.py:797
 msgid "Applications"
 msgstr ""
 
-#: buffet_menu.py:764
+#: buffet_menu.py:798
 msgid "Search"
 msgstr ""
 
-#: buffet_menu.py:771
+#: buffet_menu.py:805
 msgid "Show all applications"
 msgstr ""
 
-#: buffet_menu.py:772
+#: buffet_menu.py:806
 msgid ""
 "Also those that can't have the Buffet menu, as far as Buffet Menu can tell: "
 "GTK 2, GTK 4 or Qt ones, for example"
 msgstr ""
 
-#: buffet_menu.py:780
+#: buffet_menu.py:814
 msgid "Give the Buffet menu to this application"
 msgstr ""
 
-#: buffet_menu.py:782
+#: buffet_menu.py:816
 msgid "Take the Buffet menu away from this application"
 msgstr ""
 
-#: buffet_menu.py:792
+#: buffet_menu.py:826
 msgid "With the Buffet menu"
 msgstr ""
 
-#: buffet_menu.py:795
+#: buffet_menu.py:829
 msgid "Close and reopen an application after adding or removing it."
 msgstr ""
 
-#: buffet_menu.py:810
+#: buffet_menu.py:845
+msgid "On the right"
+msgstr ""
+
+#: buffet_menu.py:846
+msgid "At the far left"
+msgstr ""
+
+#: buffet_menu.py:849
+msgid "Buffet button"
+msgstr ""
+
+#: buffet_menu.py:850
+msgid ""
+"Where it sits in the header bar, for the applications opened from now on"
+msgstr ""
+
+#: buffet_menu.py:851
 msgid "Keyboard shortcut"
 msgstr ""
 
-#: buffet_menu.py:810
+#: buffet_menu.py:851
 msgid "Shows the Buffet menu of the active window"
 msgstr ""
 
-#: buffet_menu.py:811
+#: buffet_menu.py:852
 msgid "Start at login"
 msgstr ""
 
-#: buffet_menu.py:811
+#: buffet_menu.py:852
 msgid "Without it, the menu bars come back until Buffet Menu is started"
 msgstr ""
 
-#: buffet_menu.py:867
+#: buffet_menu.py:908
 msgid "Has a header bar of its own"
 msgstr ""
 
-#: buffet_menu.py:869
+#: buffet_menu.py:910
 msgid "Has no menu bar"
 msgstr ""
 
-#: buffet_menu.py:871
+#: buffet_menu.py:912
 msgid "A GTK 4 application"
 msgstr ""
 
-#: buffet_menu.py:871
+#: buffet_menu.py:912
 msgid "A GTK 2 application"
 msgstr ""
 
-#: buffet_menu.py:872
+#: buffet_menu.py:913
 msgid "A Qt application"
 msgstr ""
 
-#: buffet_menu.py:872
+#: buffet_menu.py:913
 msgid "Runs as the administrator"
 msgstr ""
 
-#: buffet_menu.py:873
+#: buffet_menu.py:914
 msgid "Not a GTK 3 application"
 msgstr ""
 
-#: buffet_menu.py:878
+#: buffet_menu.py:919
 msgid "No menu bar found: this application can't have the Buffet menu"
 msgstr ""
 
-#: buffet_menu.py:880
+#: buffet_menu.py:921
 #, python-brace-format
 msgid "{count} menu"
 msgid_plural "{count} menus"
 msgstr[0] ""
 msgstr[1] ""
 
-#: buffet_menu.py:882
+#: buffet_menu.py:923
 msgid "Not opened yet: reopen it, then click its Buffet button"
 msgstr ""
 
-#: buffet_menu.py:884
+#: buffet_menu.py:925
 #, python-brace-format
 msgid "Not opened yet: reopen it, then press {shortcut} in it"
 msgstr ""
 
-#: buffet_menu.py:908
+#: buffet_menu.py:949
 #, python-brace-format
 msgid "Buffet menu of {application}"
 msgstr ""
 
-#: buffet_menu.py:923
+#: buffet_menu.py:970
 msgid "None"
 msgstr ""
 
-#: buffet_menu.py:927
+#: buffet_menu.py:974
 msgid "Press the keys… (Esc to cancel)"
 msgstr ""
 
-#: buffet_menu.py:944
+#: buffet_menu.py:991
 msgid "That shortcut is taken"
 msgstr ""
 
-#: buffet_menu.py:944
+#: buffet_menu.py:991
 msgid "Choose another one for Buffet Menu."
 msgstr ""
 
-#: buffet.py:244
+#: buffet.py:261
 #, python-brace-format
 msgid "Shortcut: {shortcut}"
 msgstr ""
 
-#: buffet.py:388
+#: buffet.py:407
 msgid "Close the menu"
 msgstr ""
 
-#: buffet.py:996
+#: buffet.py:1016
 msgid "Preferences"
 msgstr ""
 
-#: buffet.py:999
+#: buffet.py:1019
 msgid "_Close"
 msgstr ""
 
-#: buffet.py:1015
+#: buffet.py:1035
 msgid "menus per row"
 msgstr ""
 
-#: buffet.py:1016
+#: buffet.py:1036
 msgid "Menu layout"
 msgstr ""
 
-#: buffet.py:1017
+#: buffet.py:1037
 msgid "One row, then _equal rows"
 msgstr ""
 
-#: buffet.py:1018
+#: buffet.py:1038
 msgid "If one row doesn't fit, as few rows as fit, with as many menus in each"
 msgstr ""
 
-#: buffet.py:1019
+#: buffet.py:1039
 msgid "One row, then fi_ll each row"
 msgstr ""
 
-#: buffet.py:1020
+#: buffet.py:1040
 msgid "If one row doesn't fit, as many menus in each row as fit"
 msgstr ""
 
-#: buffet.py:1021
+#: buffet.py:1041
 msgid "T_wo rows"
 msgstr ""
 
-#: buffet.py:1021
+#: buffet.py:1041
 msgid "More rows only if two don't fit"
 msgstr ""
 
-#: buffet.py:1022
+#: buffet.py:1042
 msgid "_Fixed:"
 msgstr ""
 
-#: buffet.py:1022
+#: buffet.py:1042
 msgid "Always the same number of menus in each row"
 msgstr ""
 
-#: buffet.py:1024
+#: buffet.py:1044
 msgid "Row width"
 msgstr ""
 
-#: buffet.py:1025
+#: buffet.py:1045
 msgid "The application's win_dow"
 msgstr ""
 
-#: buffet.py:1026
+#: buffet.py:1046
 msgid "The menu stays inside the window when it can"
 msgstr ""
 
-#: buffet.py:1027
+#: buffet.py:1047
 msgid "The scree_n"
 msgstr ""
 
-#: buffet.py:1027
+#: buffet.py:1047
 msgid "Wider rows, so fewer of them"
 msgstr ""
 
-#: buffet.py:1029
+#: buffet.py:1049
 msgid "When there's no room below the title bar"
 msgstr ""
 
-#: buffet.py:1030
+#: buffet.py:1050
 msgid "Move the _menu up"
 msgstr ""
 
-#: buffet.py:1030
+#: buffet.py:1050
 msgid ""
 "Above the title bar, or over it,\n"
 "with the rows as they are"
 msgstr ""
 
-#: buffet.py:1031
+#: buffet.py:1051
 msgid "Change the _rows to fit"
 msgstr ""
 
-#: buffet.py:1031
+#: buffet.py:1051
 msgid ""
 "Below the title bar,\n"
 "with fewer, wider rows"
 msgstr ""
 
-#: buffet.py:1033
+#: buffet.py:1053
 msgid "Rows"
 msgstr ""
 
-#: buffet.py:1034
+#: buffet.py:1054
 msgid "Lined _up"
 msgstr ""
 
-#: buffet.py:1034
+#: buffet.py:1054
 msgid ""
 "Each row starts at the same height,\n"
 "with a line between rows"
 msgstr ""
 
-#: buffet.py:1035
+#: buffet.py:1055
 msgid "Stac_ked up"
 msgstr ""
 
-#: buffet.py:1035
+#: buffet.py:1055
 msgid ""
 "Each menu right under the one above it:\n"
 "shorter, but busier"
 msgstr ""
 
-#: buffet.py:1037
+#: buffet.py:1057
 msgid "Keyboard shortcuts"
 msgstr ""
 
-#: buffet.py:1038
+#: buffet.py:1058
 msgid "_Show next to each item"
 msgstr ""
 
-#: buffet.py:1038
+#: buffet.py:1058
 msgid "As in other menus"
 msgstr ""
 
-#: buffet.py:1039
+#: buffet.py:1059
 msgid "Show in a _tooltip"
 msgstr ""
 
-#: buffet.py:1040
+#: buffet.py:1060
 msgid "Narrower menus: point at an item to see its shortcut"
 msgstr ""
 
-#: buffet.py:1041
+#: buffet.py:1061
 msgid "_Hide"
 msgstr ""
 
-#: buffet.py:1041
+#: buffet.py:1061
 msgid "The narrowest menus"
 msgstr ""
 
-#: buffet.py:1058
+#: buffet.py:1078
 msgid "Chosen the first time this menu opens, from how many menus there are"
 msgstr ""
 
-#: buffet-headerbar.c:450
+#: buffet-headerbar.c:453
 msgid "Menu"
 msgstr ""
 

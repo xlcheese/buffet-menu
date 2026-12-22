@@ -384,6 +384,8 @@ class BuffetMenu:
         self.selected = None
         self.disabled = set()   # the items the application has disabled, by their paths ("Edit → Paste")
         self.shortcut_keys = None   # the keyboard shortcut that opens the menu, as (key, modifiers): it closes it too
+        # The Buffet button at the left of the header bar: the menu opens from the left then (see place())
+        self.button_at_start = False
         self.pointer = None     # where the mouse pointer was last seen, on the screen
         self.levels = []        # the open submenus, from the outermost
         self.sub_popups = []    # a pop-up window for each depth of submenu, kept for the next time
@@ -543,10 +545,10 @@ class BuffetMenu:
 
     def positions(self, per_row):
         """Where each menu goes in rows of this many, as (row, column of the grid). A last row with fewer menus
-        lines up on the right, near the Buffet button."""
+        lines up on the Buffet button's side: the right, or the left when the button is at the left."""
         count = len(self.columns)
         last_row = (count - 1) // per_row * per_row
-        shift = per_row - (count - last_row)
+        shift = 0 if self.button_at_start else per_row - (count - last_row)
         return [(index // per_row, index % per_row + (shift if index >= last_row else 0)) for index in range(count)]
 
     def make_grid(self, per_row):
@@ -661,7 +663,8 @@ class BuffetMenu:
     def place(self):
         """Puts the pop-up below the header bar if it fits there, else above it, else over it with the Buffet
         icon at its top, where the header bar's icon is hidden. It lines up with the right edge of the window,
-        or with its left edge if the menu is wider than the window, and stays on the screen."""
+        or with its left edge if the menu is wider than the window or the Buffet button is at the left, and stays
+        on the screen."""
         left, top, width, height = self.header_rect()
         workarea = self.workarea()
         bottom = workarea.y + workarea.height
@@ -669,7 +672,7 @@ class BuffetMenu:
         # Shrinks the pop-up to the menu, which may have become smaller since it was last shown
         self.popup.resize(1, 1)
         size = self.popup.get_preferred_size()[1]
-        x = left + width - size.width if size.width <= width else left
+        x = left + width - size.width if size.width <= width and not self.button_at_start else left
         x = max(workarea.x, min(x, workarea.x + workarea.width - size.width))
         if top + height + size.height <= bottom:
             y = top + height

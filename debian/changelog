@@ -1,3 +1,15 @@
+buffet-menu (0.1.3) UNRELEASED; urgency=medium
+
+  * A setting for where the Buffet button sits in the applications' header
+    bars: on the right, next to the window buttons (as before), or at the
+    far left, where a menu bar's File menu would be. With the button at the
+    left, the Buffet menu opens from the left: it lines up with the window's
+    left edge, and a shorter last row of menus sits at the left too.
+  * Translations of the new texts into Spanish, French, German and
+    Brazilian Portuguese.
+
+ -- Wesley Hayslip <xl_cheese@hotmail.com>  Tue, 22 Dec 2026 12:00:00 +0000
+
 buffet-menu (0.1.2) unstable; urgency=medium
 
   * A copy of Buffet Menu's folder run while the package is installed

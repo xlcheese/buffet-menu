@@ -42,6 +42,9 @@ static gboolean service_running = FALSE;
  * Buffet Menu to use its settings. (Buffet Menu used to read it from the environment the application was started
  * with, but some applications overwrite that, with setproctitle: Linux Mint's Update Manager) */
 static gchar *app_id = NULL;
+/* Where the Buffet button goes in the header bar (Buffet Menu's "Buffet button" setting, which its launcher passes on
+ * as BUFFET_MENU_BUTTON_SIDE): at the far left ("start"), or at the right, next to the window buttons (the default) */
+static gboolean button_at_start = FALSE;
 
 static void
 find_menu_bar (GtkWidget *widget, gpointer found)
@@ -460,7 +463,14 @@ add_buffet_button (GtkWindow *window, GtkWidget *header)
                            gdk_window_get_events (gtk_widget_get_window (GTK_WIDGET (window))) |
                            GDK_PROPERTY_CHANGE_MASK);
   g_signal_connect (window, "property-notify-event", G_CALLBACK (on_property_changed), button);
-  gtk_header_bar_pack_end (GTK_HEADER_BAR (header), button);
+  if (button_at_start)
+    {
+      /* First of all, before the application's own buttons in a header bar of its own (gedit's) */
+      gtk_header_bar_pack_start (GTK_HEADER_BAR (header), button);
+      gtk_container_child_set (GTK_CONTAINER (header), button, "position", 0, NULL);
+    }
+  else
+    gtk_header_bar_pack_end (GTK_HEADER_BAR (header), button);
   gtk_widget_show (button);
   g_signal_connect_after (header, "size-allocate", G_CALLBACK (on_header_allocated), button);
   g_object_set_data (G_OBJECT (window), "buffet-header", header);
@@ -649,6 +659,7 @@ restore_environment (void)
     g_unsetenv ("GTK_MODULES");
   g_unsetenv ("BUFFET_MENU_GTK_MODULES");
   g_unsetenv ("BUFFET_MENU_APP");
+  g_unsetenv ("BUFFET_MENU_BUTTON_SIDE");
   /* Started through XWayland by the launcher, on a Wayland desktop */
   if (g_strcmp0 (g_getenv ("BUFFET_MENU_GDK_BACKEND"), "unset") == 0)
     g_unsetenv ("GDK_BACKEND");
@@ -684,6 +695,7 @@ gtk_module_init (gint *argc, gchar ***argv)
     return;
   original_realize = klass->realize;
   app_id = g_strdup (g_getenv ("BUFFET_MENU_APP"));
+  button_at_start = g_strcmp0 (g_getenv ("BUFFET_MENU_BUTTON_SIDE"), "start") == 0;
   find_translations ();
   restore_environment ();
   replace_realize (GTK_TYPE_WINDOW);

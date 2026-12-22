@@ -414,14 +414,19 @@ class WindowBuffet(buffet.BuffetMenu):
         self.window = GdkX11.X11Window.foreign_new_for_display(Gdk.Display.get_default(), xid)
         self.on_closed = on_closed
         self.header_position = None
-        self.update_position()
         super().__init__(None, None, menus, on_chosen, lambda: None)
+        self.update_position()
 
     def update_position(self):
         """Where the window's header bar and Buffet button are, if Buffet Menu's header bar module gave it one:
         "x y width height" of each, in the window. They move when the window is resized."""
         header = window_property(self.xid, HEADER_PROPERTY)
         self.header_position = [int(number) for number in header.split()] if header and len(header.split()) == 8 else None
+        if self.header_position:
+            # The button in the header bar's left half: the menu opens from the left (BuffetMenu.button_at_start)
+            header_x, _header_y, header_width, _header_height, button_x, _button_y, button_width, _height = \
+                self.header_position
+            self.button_at_start = button_x + button_width / 2 < header_x + header_width / 2
 
     def header_rect(self):
         if self.header_position:
