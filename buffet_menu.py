@@ -30,6 +30,17 @@ import buffet_remote as remote  # noqa: E402
 
 import gi  # noqa: E402
 from gi.repository import Gdk, Gio, GLib, Gtk  # noqa: E402
+# A menu entry's details. From GLib 2.86 (Linux Mint 27) they're in GioUnix, and using them through Gio gives a
+# warning each time. Older GLibs (2.80, Linux Mint 22) have a GioUnix that isn't ready: only importing it breaks the
+# menu entries' methods, so it's not even imported there
+DesktopAppInfo = Gio.DesktopAppInfo
+if (GLib.MAJOR_VERSION, GLib.MINOR_VERSION) >= (2, 86):
+    try:
+        gi.require_version("GioUnix", "2.0")
+        from gi.repository import GioUnix  # noqa: E402
+        DesktopAppInfo = GioUnix.DesktopAppInfo
+    except (ValueError, ImportError, AttributeError):
+        pass
 
 try:
     gi.require_version("Keybinder", "3.0")
@@ -341,7 +352,7 @@ def enable(app):
     starts it through the launcher. The applications menu, panel launchers and the file manager use it from then on."""
     if not os.path.exists(LAUNCHER):
         write_launcher()
-    info = Gio.DesktopAppInfo.new(app)
+    info = DesktopAppInfo.new(app)
     source = info.get_filename()
     target = os.path.join(APPLICATIONS_DIR, app)
     keyfile = GLib.KeyFile()
@@ -400,7 +411,7 @@ def window_app(xid):
 def app_name(app):
     if app.startswith("class:"):
         return app.split(":", 1)[1]
-    info = Gio.DesktopAppInfo.new(app)
+    info = DesktopAppInfo.new(app)
     return info.get_display_name() if info else app
 
 
@@ -750,7 +761,8 @@ class AppRow(Gtk.ListBoxRow):
         words = [self.name, app.removesuffix(".desktop")]
         if info:
             words += [program_name(info), info.get_generic_name() or "", info.get_description() or ""]
-            words += info.get_keywords() if isinstance(info, Gio.DesktopAppInfo) else []
+            # A menu entry's keywords (an application found some other way has none)
+            words += info.get_keywords() if hasattr(info, "get_keywords") else []
         self.search_text = " ".join(word.lower() for word in words if word)
         box = Gtk.Box(spacing=10, margin=6)
         icon = Gtk.Image.new_from_gicon(info.get_icon(), Gtk.IconSize.DND) if info and info.get_icon() else \
@@ -905,7 +917,7 @@ class SettingsWindow(Gtk.ApplicationWindow):
             if why_not is None or show_all:
                 self.available.add(AppRow(info.get_id(), info, why_not))
         for app in sorted(chosen, key=lambda app: app_name(app).lower()):
-            self.chosen.add(AppRow(app, Gio.DesktopAppInfo.new(app), self.status(app), self.show_app_settings))
+            self.chosen.add(AppRow(app, DesktopAppInfo.new(app), self.status(app), self.show_app_settings))
         self.available.show_all()
         self.chosen.show_all()
 
