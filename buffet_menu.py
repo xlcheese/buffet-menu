@@ -60,6 +60,9 @@ ICON_FILES = (("buffet-menu.svg", "scalable", APP_ICON_NAME),
 MARK = "X-Buffet-Menu"
 BUTTON_END = "end"        # the Buffet button at the right of the header bar, next to the window buttons
 BUTTON_START = "start"    # at the far left, where a menu bar's File menu would be
+# Where the Buffet button goes until it's chosen in the settings window. Only a choice made there is saved, so that a
+# change of this default reaches everyone who hasn't chosen
+DEFAULT_BUTTON_SIDE = BUTTON_END
 DEFAULT_SHORTCUT = "<Control><Alt>n"
 # How many windows' menus are kept loaded, to show them without waiting
 LOADED_WINDOWS = 8
@@ -117,9 +120,9 @@ exec "$@"
 # Settings: the service's, and those of each application's Buffet menu
 
 def load_settings():
-    # button-side: where the Buffet button goes in the applications' header bars, "end" (at the right, next to the
-    # window buttons) or "start" (at the far left)
-    settings = {"shortcut": DEFAULT_SHORTCUT, "button-side": BUTTON_END, "apps": {}}
+    # button-side, once chosen: where the Buffet button goes in the applications' header bars, "end" (at the right,
+    # next to the window buttons) or "start" (at the far left). See chosen_button_side()
+    settings = {"shortcut": DEFAULT_SHORTCUT, "apps": {}}
     try:
         with open(SETTINGS_FILE, encoding="utf-8") as source:
             settings.update(json.load(source))
@@ -311,12 +314,17 @@ def key_value(keyfile, group, key):
         return None
 
 
+def chosen_button_side(settings):
+    """Where the Buffet button goes: as chosen in the settings window, or else the default."""
+    side = settings.get("button-side")
+    return side if side in (BUTTON_START, BUTTON_END) else DEFAULT_BUTTON_SIDE
+
+
 def write_launcher(button_side=None):
     """The launcher, with Buffet Menu's module if it's built: it gives the applications their header bar with the
     Buffet button (on the side the settings say), and hides their menu bars while Buffet Menu runs."""
     if button_side not in (BUTTON_START, BUTTON_END):
-        button_side = load_settings().get("button-side")
-    button_side = BUTTON_START if button_side == BUTTON_START else BUTTON_END
+        button_side = chosen_button_side(load_settings())
     modules = []
     for module in (HEADER_BAR_MODULE, PACKAGE_MODULE):
         if os.path.exists(module) and module not in modules:
@@ -844,7 +852,7 @@ class SettingsWindow(Gtk.ApplicationWindow):
         button_side = Gtk.ComboBoxText(halign=Gtk.Align.START)
         button_side.append(BUTTON_END, _("On the right"))
         button_side.append(BUTTON_START, _("At the far left"))
-        button_side.set_active_id(app.settings.get("button-side", BUTTON_END))
+        button_side.set_active_id(chosen_button_side(app.settings))
         button_side.connect("changed", self.on_button_side)
         rows = ((_("Buffet button"), button_side,
                  _("Where it sits in the header bar, for the applications opened from now on")),
