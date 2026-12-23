@@ -581,11 +581,12 @@ class BuffetMenu:
             depths[position] += 1
             heights[position] += height
         # Placed one at a time, it can end up taller than plain stacking (a long menu moved under a long column):
-        # then plain stacking it is
+        # then plain stacking it is. Compared tallest column first, then the next tallest…, so that packing still
+        # counts when the tallest column is one it can't change (Code::Blocks' Edit) but the others get shorter
         plain_heights = [0] * per_row
         for height, (_row, position) in zip(menu_heights, plain):
             plain_heights[position] += height
-        return packed if max(heights) < max(plain_heights) else plain
+        return packed if sorted(heights, reverse=True) < sorted(plain_heights, reverse=True) else plain
 
     def placed(self, per_row):
         """Where each menu goes in rows of this many: packed (packed_positions()), or in rows (positions())."""
