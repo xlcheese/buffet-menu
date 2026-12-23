@@ -507,9 +507,10 @@ def main():
     menu.set_rows(settings["rows"])
     menu.set_no_room(settings["no-room"])
 
-    def on_layout_chosen(layout):
+    def on_layout_chosen(layout, per_row):
         # The layout the menu picked for itself, the first time it opened: kept, as if chosen in the preferences
         settings["layout"] = layout
+        settings["per-row"] = per_row
         buffet.save_settings(settings)
 
     menu.on_layout_chosen = on_layout_chosen

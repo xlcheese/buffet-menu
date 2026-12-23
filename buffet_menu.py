@@ -192,6 +192,7 @@ def can_use_buffet(info):
 TOOLKIT_LIBRARIES = (("gtk4", "libgtk-4.so"), ("gtk3", "libgtk-3.so"), ("gtk2", "libgtk-x11-2.0.so"), ("qt", "libQt"))
 GTK_VERSION = re.compile(r"""require_version\(\s*['"]Gtk['"]\s*,\s*['"](\d)""")
 PYTHON_IMPORT = re.compile(r"^\s*(?:from|import)\s+([A-Za-z_]\w*)", re.MULTILINE)
+SHELL_VARIABLE = re.compile(r"^\s*([A-Za-z_]\w*)=['\"]?(/[\w.+/-]*)['\"]?\s*$", re.MULTILINE)
 SCRIPT_PATH = re.compile(r"(/(?:usr|opt)/[\w.+/-]+)")
 ADMIN_COMMANDS = re.compile(r"\b(pkexec|gksu|gksudo|sudo)\b")
 # A program's toolkit, kept while Buffet Menu runs: by its path, size and change time
@@ -261,7 +262,10 @@ def program_toolkit(path, depth=0):
     # some of its work (Update Manager), and isn't one
     elif ADMIN_COMMANDS.search(text):
         return "admin"
-    # A shell script that starts the real program (gparted, LibreOffice…)
+    # A shell script that starts the real program (gparted, LibreOffice…), with the script's simple variables filled
+    # in: Printers' says prefix=/usr, then ${prefix}/share/system-config-printer/system-config-printer.py
+    for name, value in SHELL_VARIABLE.findall(text):
+        text = text.replace("${" + name + "}", value).replace("$" + name + "/", value + "/")
     for other in dict.fromkeys(SCRIPT_PATH.findall(text)):
         if os.path.isfile(other) and os.access(other, os.X_OK) and os.path.realpath(other) != os.path.realpath(path):
             toolkit = program_toolkit(other, depth + 1)
@@ -615,9 +619,10 @@ class BuffetMenuApp(Gtk.Application):
     def configure(self, menu, entry):
         """Gives a window's Buffet menu its application's settings."""
 
-        def on_layout_chosen(layout):
+        def on_layout_chosen(layout, per_row):
             # The layout the menu picked for itself, the first time it opened: kept, as if chosen in its settings
             entry["layout"] = layout
+            entry["per-row"] = per_row
             self.changed()
 
         menu.set_layout(entry["layout"], entry["per-row"])

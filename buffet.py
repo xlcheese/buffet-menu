@@ -63,9 +63,10 @@ LAYOUT_EQUAL = "equal"     # one row, or else as few rows as fit, with as many m
 LAYOUT_FILL = "fill"       # one row, or else as many menus in each row as fit: 7 menus may be 6 + 1
 LAYOUT_TWO_ROWS = "two"    # two rows, with as many menus in each: more rows only if two don't fit
 LAYOUT_FIXED = "fixed"     # a set number of menus per row
-# Until a layout is chosen, the first time the menu opens picks LAYOUT_EQUAL for an application with up to this
-# many menus, else LAYOUT_TWO_ROWS, and keeps it
-STARTING_ONE_ROW_MENUS = 4
+# Until a layout is chosen, the first time the menu opens picks LAYOUT_FIXED, with STARTING_FIXED_PER_ROW menus in
+# each row, for an application with up to STARTING_FEW_MENUS menus, else LAYOUT_FILL, and keeps it
+STARTING_FEW_MENUS = 4
+STARTING_FIXED_PER_ROW = 2
 # What the buffet menu does when it doesn't fit below the header bar
 NO_ROOM_MOVE = "move"      # keeps its rows as they are, and goes above the header bar, or over it
 NO_ROOM_ROWS = "rows"      # stays below the header bar, with fewer, wider rows, as long as some fit there
@@ -80,7 +81,7 @@ SHORTCUTS_SHOW = "show"         # next to each item, as in other menus
 SHORTCUTS_TOOLTIP = "tooltip"   # in a tooltip when pointing at an item: narrower menus
 SHORTCUTS_HIDE = "hide"         # not at all: the narrowest menus
 DEFAULT_SETTINGS = {"layout": None, "per-row": 4, "width": WIDTH_WINDOW, "no-room": NO_ROOM_MOVE,
-                    "rows": ROWS_LINED, "shortcuts": SHORTCUTS_SHOW}
+                    "rows": ROWS_STACKED, "shortcuts": SHORTCUTS_SHOW}
 # A real application would keep these in GSettings. The test window keeps them in a small file.
 SETTINGS_FILE = os.path.join(GLib.get_user_config_dir(), "buffet-menu-test", "settings.json")
 
@@ -376,7 +377,7 @@ class BuffetMenu:
         self.width = WIDTH_WINDOW
         self.rows = ROWS_LINED
         self.no_room = NO_ROOM_MOVE
-        self.on_layout_chosen = None   # called with the layout when the menu picks one for itself
+        self.on_layout_chosen = None   # called with the layout and menus per row when the menu picks them itself
         self.per_row = len(menus)
         self.mode = MODE_FULL
         self.is_open = False
@@ -523,10 +524,13 @@ class BuffetMenu:
         """Puts the menus in the pop-up, in rows of columns, as many to a row as the layout asks for. If they
         don't fit on the screen, they scroll."""
         if self.layout is None:
-            # Not chosen yet: one row for an application with a few menus, two rows for more. Kept from now on.
-            self.layout = LAYOUT_EQUAL if len(self.columns) <= STARTING_ONE_ROW_MENUS else LAYOUT_TWO_ROWS
+            # Not chosen yet: a few menus two to a row, more of them as many to a row as fit. Kept from now on.
+            if len(self.columns) <= STARTING_FEW_MENUS:
+                self.layout, self.fixed_per_row = LAYOUT_FIXED, STARTING_FIXED_PER_ROW
+            else:
+                self.layout = LAYOUT_FILL
             if self.on_layout_chosen:
-                self.on_layout_chosen(self.layout)
+                self.on_layout_chosen(self.layout, self.fixed_per_row)
         self.per_row = self.menus_per_row()
         width, height = self.grid_size(self.per_row)
         workarea = self.workarea()
