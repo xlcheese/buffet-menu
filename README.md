@@ -95,7 +95,8 @@ forget about it.
 
 - **Each application has its own settings:** click the gear next to it. The first time its Buffet menu
   opens, it picks two menus to a row for an application with up to 4 menus, and for more, one row,
-  then as many to each row as fit. Menus are stacked up under one another to start with.
+  then as many to each row as fit. Menus are stacked up under one another to start with; "Stacked up,
+  packed" puts each later menu under the shortest column, for a shorter Buffet menu.
 - **The Buffet button** goes on the right of the header bar (next to the window buttons) or at the far
   left, as you choose at the bottom of the window. **Keyboard shortcut and Start at login** are there too. Start at login is on from
   the start; without it, the applications' menu bars come back until Buffet Menu is started again.
