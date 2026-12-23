@@ -74,6 +74,10 @@ BUTTON_START = "start"    # at the far left, where a menu bar's File menu would 
 # Where the Buffet button goes until it's chosen in the settings window. Only a choice made there is saved, so that a
 # change of this default reaches everyone who hasn't chosen
 DEFAULT_BUTTON_SIDE = BUTTON_START
+# Linux Mint's applications with a menu bar, given the Buffet menu the first time Buffet Menu runs (those installed)
+STARTING_APPS = ("nemo.desktop", "mintupdate.desktop", "org.x.editor.desktop", "blueman-manager.desktop",
+                 "gucharmap.desktop", "xreader.desktop", "com.github.maoschanz.drawing.desktop", "xviewer.desktop",
+                 "system-config-printer.desktop", "transmission-gtk.desktop")
 DEFAULT_SHORTCUT = "<Control><Alt>n"
 # How many windows' menus are kept loaded, to show them without waiting
 LOADED_WINDOWS = 8
@@ -378,6 +382,24 @@ def enable(app):
     keyfile.save_to_file(target)
 
 
+def enable_starting_apps():
+    """Gives the Buffet menu to the STARTING_APPS that are installed and don't have it yet. Returns them."""
+    enabled = []
+    for app in STARTING_APPS:
+        try:
+            info = DesktopAppInfo.new(app)
+        except TypeError:
+            info = None
+        if info is None or not info.should_show() or is_buffet_entry(os.path.join(APPLICATIONS_DIR, app)):
+            continue
+        try:
+            enable(app)
+            enabled.append(app)
+        except GLib.Error:
+            pass
+    return enabled
+
+
 def disable(app):
     """Takes the Buffet menu away from an application: its menu entry is as it was before."""
     target = os.path.join(APPLICATIONS_DIR, app)
@@ -498,6 +520,13 @@ class BuffetMenuApp(Gtk.Application):
         # its folder that it was run from before
         if os.path.exists(AUTOSTART_FILE):
             set_autostart(True)
+        if not self.settings.get("starting-apps-done"):
+            # The first time Buffet Menu runs, Linux Mint's applications with a menu bar get the Buffet menu. Not
+            # for someone who used Buffet Menu before they came (Start at login already set up): their list stays
+            if not self.settings.get("start-at-login-chosen"):
+                enable_starting_apps()
+            self.settings["starting-apps-done"] = True
+            save_settings(self.settings)
         if not self.settings.get("start-at-login-chosen"):
             set_autostart(True)
             self.settings["start-at-login-chosen"] = True

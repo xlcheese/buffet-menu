@@ -93,6 +93,9 @@ forget about it.
 
 ### Using it
 
+- **Linux Mint's applications with a menu bar get the Buffet menu the first time Buffet Menu runs:** Files,
+  Update Manager, Text Editor, Bluetooth Manager, Character Map, Document Viewer, Drawing, Image Viewer,
+  Printers and Transmission (those installed). Remove any with −, add others with +.
 - **Each application has its own settings:** click the gear next to it. The first time its Buffet menu
   opens, it picks two menus to a row for an application with up to 4 menus, and for more, one row,
   then as many to each row as fit. Menus are stacked up under one another to start with; "Stacked up,
