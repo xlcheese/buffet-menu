@@ -9,6 +9,8 @@ buffet-menu (0.1.3) UNRELEASED; urgency=medium
     Brazilian Portuguese.
   * No more deprecation warnings from the settings window on newer GLibs
     (Linux Mint 27): menu entries are read through GioUnix there.
+  * An application's settings show the layout its Buffet menu picked the
+    first time it opened, also when they were opened before that.
 
  -- Wesley Hayslip <xl_cheese@hotmail.com>  Tue, 22 Dec 2026 12:00:00 +0000
 

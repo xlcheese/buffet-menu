@@ -964,6 +964,11 @@ class SettingsWindow(Gtk.ApplicationWindow):
     def show_app_settings(self, app, name):
         entry = app_settings(self.app.settings, app)
         dialog = self.preferences.get(app)
+        if dialog is not None and not dialog.get_visible():
+            # Built again each time it's opened, as what it shows may have changed since: the layout the Buffet menu
+            # picked for itself the first time it opened, and how many menus the application has
+            dialog.destroy()
+            dialog = None
         if dialog is None:
             dialog = buffet.PreferencesDialog(self, entry, entry["menus"] or 12, lambda: save_settings(self.app.settings),
                                               title=_("Buffet menu of {application}").format(application=name))
