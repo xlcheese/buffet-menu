@@ -85,7 +85,7 @@ SHORTCUTS_SHOW = "show"         # next to each item, as in other menus
 SHORTCUTS_TOOLTIP = "tooltip"   # in a tooltip when pointing at an item: narrower menus
 SHORTCUTS_HIDE = "hide"         # not at all: the narrowest menus
 DEFAULT_SETTINGS = {"layout": None, "per-row": 4, "width": WIDTH_WINDOW, "no-room": NO_ROOM_MOVE,
-                    "rows": ROWS_STACKED, "shortcuts": SHORTCUTS_SHOW}
+                    "rows": ROWS_PACKED, "shortcuts": SHORTCUTS_SHOW}
 # A real application would keep these in GSettings. The test window keeps them in a small file.
 SETTINGS_FILE = os.path.join(GLib.get_user_config_dir(), "buffet-menu-test", "settings.json")
 

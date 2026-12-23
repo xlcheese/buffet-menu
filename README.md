@@ -98,8 +98,8 @@ forget about it.
   Printers and Transmission (those installed). Remove any with −, add others with +.
 - **Each application has its own settings:** click the gear next to it. The first time its Buffet menu
   opens, it picks two menus to a row for an application with up to 4 menus, and for more, one row,
-  then as many to each row as fit. Menus are stacked up under one another to start with; "Stacked up,
-  packed" puts each later menu under the shortest column, for a shorter Buffet menu.
+  then as many to each row as fit. Menus start "Stacked up, packed": each menu after the first row goes
+  under the shortest column, when that makes the Buffet menu shorter.
 - **The Buffet button** goes at the far left of the header bar, where a menu bar's File menu would be, or
   on the right, next to the window buttons, as you choose at the bottom of the window. **Keyboard shortcut and Start at login** are there too. Start at login is on from
   the start; without it, the applications' menu bars come back until Buffet Menu is started again.

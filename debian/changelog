@@ -14,7 +14,8 @@ buffet-menu (0.1.3) UNRELEASED; urgency=medium
   * New defaults for an application's Buffet menu: the first time it opens,
     two menus to a row for an application with up to 4 menus, and for more,
     one row, then as many to each row as fit; menus stacked up under one
-    another. Applications already set up keep their settings.
+    another, packed (see below). Applications already set up keep their
+    settings.
   * The first time Buffet Menu runs, Linux Mint's applications with a menu
     bar get the Buffet menu: Files, Update Manager, Text Editor, Bluetooth
     Manager, Character Map, Document Viewer, Drawing, Image Viewer, Printers
