@@ -30,6 +30,17 @@ import buffet_remote as remote  # noqa: E402
 
 import gi  # noqa: E402
 from gi.repository import Gdk, Gio, GLib, Gtk  # noqa: E402
+# A menu entry's details. From GLib 2.86 (Linux Mint 27) they're in GioUnix, and using them through Gio gives a
+# warning each time. Older GLibs (2.80, Linux Mint 22) have a GioUnix that isn't ready: only importing it breaks the
+# menu entries' methods, so it's not even imported there
+DesktopAppInfo = Gio.DesktopAppInfo
+if (GLib.MAJOR_VERSION, GLib.MINOR_VERSION) >= (2, 86):
+    try:
+        gi.require_version("GioUnix", "2.0")
+        from gi.repository import GioUnix  # noqa: E402
+        DesktopAppInfo = GioUnix.DesktopAppInfo
+    except (ValueError, ImportError, AttributeError):
+        pass
 
 try:
     gi.require_version("Keybinder", "3.0")
@@ -58,6 +69,15 @@ ICON_FILES = (("buffet-menu.svg", "scalable", APP_ICON_NAME),
               ("buffet-menu-16.svg", "16x16", APP_ICON_NAME))
 # Marks the applications' menu entries that Buffet Menu wrote, so that it only ever removes its own
 MARK = "X-Buffet-Menu"
+BUTTON_END = "end"        # the Buffet button at the right of the header bar, next to the window buttons
+BUTTON_START = "start"    # at the far left, where a menu bar's File menu would be
+# Where the Buffet button goes until it's chosen in the settings window. Only a choice made there is saved, so that a
+# change of this default reaches everyone who hasn't chosen
+DEFAULT_BUTTON_SIDE = BUTTON_START
+# Linux Mint's applications with a menu bar, given the Buffet menu the first time Buffet Menu runs (those installed)
+STARTING_APPS = ("nemo.desktop", "mintupdate.desktop", "org.x.editor.desktop", "blueman-manager.desktop",
+                 "gucharmap.desktop", "xreader.desktop", "com.github.maoschanz.drawing.desktop", "xviewer.desktop",
+                 "system-config-printer.desktop", "transmission-gtk.desktop")
 DEFAULT_SHORTCUT = "<Control><Alt>n"
 # How many windows' menus are kept loaded, to show them without waiting
 LOADED_WINDOWS = 8
@@ -88,6 +108,8 @@ LAUNCHER_SCRIPT = """#!/bin/sh
 BUFFET_MENU_APP="$1"
 shift
 export BUFFET_MENU_APP
+# Where the module puts the Buffet button: start (the far left) or end (the right)
+export BUFFET_MENU_BUTTON_SIDE={button_side}
 # On a Wayland desktop, through XWayland: the module and the Buffet menu need X11 (the module puts it back as it
 # was, for the programs the application starts)
 if [ -z "${{GDK_BACKEND+set}}" ] && [ -n "$DISPLAY" ]; then
@@ -113,6 +135,8 @@ exec "$@"
 # Settings: the service's, and those of each application's Buffet menu
 
 def load_settings():
+    # button-side, once chosen: where the Buffet button goes in the applications' header bars, "end" (at the right,
+    # next to the window buttons) or "start" (at the far left). See chosen_button_side()
     settings = {"shortcut": DEFAULT_SHORTCUT, "apps": {}}
     try:
         with open(SETTINGS_FILE, encoding="utf-8") as source:
@@ -172,6 +196,7 @@ def can_use_buffet(info):
 TOOLKIT_LIBRARIES = (("gtk4", "libgtk-4.so"), ("gtk3", "libgtk-3.so"), ("gtk2", "libgtk-x11-2.0.so"), ("qt", "libQt"))
 GTK_VERSION = re.compile(r"""require_version\(\s*['"]Gtk['"]\s*,\s*['"](\d)""")
 PYTHON_IMPORT = re.compile(r"^\s*(?:from|import)\s+([A-Za-z_]\w*)", re.MULTILINE)
+SHELL_VARIABLE = re.compile(r"^\s*([A-Za-z_]\w*)=['\"]?(/[\w.+/-]*)['\"]?\s*$", re.MULTILINE)
 SCRIPT_PATH = re.compile(r"(/(?:usr|opt)/[\w.+/-]+)")
 ADMIN_COMMANDS = re.compile(r"\b(pkexec|gksu|gksudo|sudo)\b")
 # A program's toolkit, kept while Buffet Menu runs: by its path, size and change time
@@ -241,7 +266,10 @@ def program_toolkit(path, depth=0):
     # some of its work (Update Manager), and isn't one
     elif ADMIN_COMMANDS.search(text):
         return "admin"
-    # A shell script that starts the real program (gparted, LibreOffice…)
+    # A shell script that starts the real program (gparted, LibreOffice…), with the script's simple variables filled
+    # in: Printers' says prefix=/usr, then ${prefix}/share/system-config-printer/system-config-printer.py
+    for name, value in SHELL_VARIABLE.findall(text):
+        text = text.replace("${" + name + "}", value).replace("$" + name + "/", value + "/")
     for other in dict.fromkeys(SCRIPT_PATH.findall(text)):
         if os.path.isfile(other) and os.access(other, os.X_OK) and os.path.realpath(other) != os.path.realpath(path):
             toolkit = program_toolkit(other, depth + 1)
@@ -305,16 +333,25 @@ def key_value(keyfile, group, key):
         return None
 
 
-def write_launcher():
+def chosen_button_side(settings):
+    """Where the Buffet button goes: as chosen in the settings window, or else the default."""
+    side = settings.get("button-side")
+    return side if side in (BUTTON_START, BUTTON_END) else DEFAULT_BUTTON_SIDE
+
+
+def write_launcher(button_side=None):
     """The launcher, with Buffet Menu's module if it's built: it gives the applications their header bar with the
-    Buffet button, and hides their menu bars while Buffet Menu runs."""
+    Buffet button (on the side the settings say), and hides their menu bars while Buffet Menu runs."""
+    if button_side not in (BUTTON_START, BUTTON_END):
+        button_side = chosen_button_side(load_settings())
     modules = []
     for module in (HEADER_BAR_MODULE, PACKAGE_MODULE):
         if os.path.exists(module) and module not in modules:
             modules.append(module)
     os.makedirs(DATA_DIR, exist_ok=True)
     with open(LAUNCHER, "w", encoding="utf-8") as target:
-        target.write(LAUNCHER_SCRIPT.format(header_bar_modules=" ".join(shlex.quote(m) for m in modules)))
+        target.write(LAUNCHER_SCRIPT.format(header_bar_modules=" ".join(shlex.quote(m) for m in modules),
+                                            button_side=button_side))
     os.chmod(LAUNCHER, 0o755)
 
 
@@ -323,7 +360,7 @@ def enable(app):
     starts it through the launcher. The applications menu, panel launchers and the file manager use it from then on."""
     if not os.path.exists(LAUNCHER):
         write_launcher()
-    info = Gio.DesktopAppInfo.new(app)
+    info = DesktopAppInfo.new(app)
     source = info.get_filename()
     target = os.path.join(APPLICATIONS_DIR, app)
     keyfile = GLib.KeyFile()
@@ -343,6 +380,24 @@ def enable(app):
     keyfile.set_boolean("Desktop Entry", MARK, True)
     os.makedirs(APPLICATIONS_DIR, exist_ok=True)
     keyfile.save_to_file(target)
+
+
+def enable_starting_apps():
+    """Gives the Buffet menu to the STARTING_APPS that are installed and don't have it yet. Returns them."""
+    enabled = []
+    for app in STARTING_APPS:
+        try:
+            info = DesktopAppInfo.new(app)
+        except TypeError:
+            info = None
+        if info is None or not info.should_show() or is_buffet_entry(os.path.join(APPLICATIONS_DIR, app)):
+            continue
+        try:
+            enable(app)
+            enabled.append(app)
+        except GLib.Error:
+            pass
+    return enabled
 
 
 def disable(app):
@@ -382,7 +437,7 @@ def window_app(xid):
 def app_name(app):
     if app.startswith("class:"):
         return app.split(":", 1)[1]
-    info = Gio.DesktopAppInfo.new(app)
+    info = DesktopAppInfo.new(app)
     return info.get_display_name() if info else app
 
 
@@ -465,6 +520,13 @@ class BuffetMenuApp(Gtk.Application):
         # its folder that it was run from before
         if os.path.exists(AUTOSTART_FILE):
             set_autostart(True)
+        if not self.settings.get("starting-apps-done"):
+            # The first time Buffet Menu runs, Linux Mint's applications with a menu bar get the Buffet menu. Not
+            # for someone who used Buffet Menu before they came (Start at login already set up): their list stays
+            if not self.settings.get("start-at-login-chosen"):
+                enable_starting_apps()
+            self.settings["starting-apps-done"] = True
+            save_settings(self.settings)
         if not self.settings.get("start-at-login-chosen"):
             set_autostart(True)
             self.settings["start-at-login-chosen"] = True
@@ -586,9 +648,10 @@ class BuffetMenuApp(Gtk.Application):
     def configure(self, menu, entry):
         """Gives a window's Buffet menu its application's settings."""
 
-        def on_layout_chosen(layout):
+        def on_layout_chosen(layout, per_row):
             # The layout the menu picked for itself, the first time it opened: kept, as if chosen in its settings
             entry["layout"] = layout
+            entry["per-row"] = per_row
             self.changed()
 
         menu.set_layout(entry["layout"], entry["per-row"])
@@ -732,7 +795,8 @@ class AppRow(Gtk.ListBoxRow):
         words = [self.name, app.removesuffix(".desktop")]
         if info:
             words += [program_name(info), info.get_generic_name() or "", info.get_description() or ""]
-            words += info.get_keywords() if isinstance(info, Gio.DesktopAppInfo) else []
+            # A menu entry's keywords (an application found some other way has none)
+            words += info.get_keywords() if hasattr(info, "get_keywords") else []
         self.search_text = " ".join(word.lower() for word in words if word)
         box = Gtk.Box(spacing=10, margin=6)
         icon = Gtk.Image.new_from_gicon(info.get_icon(), Gtk.IconSize.DND) if info and info.get_icon() else \
@@ -831,7 +895,14 @@ class SettingsWindow(Gtk.ApplicationWindow):
         self.shortcut_button.set_sensitive(Keybinder is not None)
         login = Gtk.Switch(active=os.path.exists(AUTOSTART_FILE), halign=Gtk.Align.START)
         login.connect("notify::active", self.on_start_at_login)
-        rows = ((_("Keyboard shortcut"), self.shortcut_button, _("Shows the Buffet menu of the active window")),
+        button_side = Gtk.ComboBoxText(halign=Gtk.Align.START)
+        button_side.append(BUTTON_START, _("At the far left"))
+        button_side.append(BUTTON_END, _("On the right"))
+        button_side.set_active_id(chosen_button_side(app.settings))
+        button_side.connect("changed", self.on_button_side)
+        rows = ((_("Buffet button"), button_side,
+                 _("Where it sits in the header bar, for the applications opened from now on")),
+                (_("Keyboard shortcut"), self.shortcut_button, _("Shows the Buffet menu of the active window")),
                 (_("Start at login"), login, _("Without it, the menu bars come back until Buffet Menu is started")))
         for row, (label, widget, note_text) in enumerate(rows):
             grid.attach(Gtk.Label(label=label, xalign=0), 0, row, 1, 1)
@@ -880,7 +951,7 @@ class SettingsWindow(Gtk.ApplicationWindow):
             if why_not is None or show_all:
                 self.available.add(AppRow(info.get_id(), info, why_not))
         for app in sorted(chosen, key=lambda app: app_name(app).lower()):
-            self.chosen.add(AppRow(app, Gio.DesktopAppInfo.new(app), self.status(app), self.show_app_settings))
+            self.chosen.add(AppRow(app, DesktopAppInfo.new(app), self.status(app), self.show_app_settings))
         self.available.show_all()
         self.chosen.show_all()
 
@@ -927,11 +998,22 @@ class SettingsWindow(Gtk.ApplicationWindow):
     def show_app_settings(self, app, name):
         entry = app_settings(self.app.settings, app)
         dialog = self.preferences.get(app)
+        if dialog is not None and not dialog.get_visible():
+            # Built again each time it's opened, as what it shows may have changed since: the layout the Buffet menu
+            # picked for itself the first time it opened, and how many menus the application has
+            dialog.destroy()
+            dialog = None
         if dialog is None:
             dialog = buffet.PreferencesDialog(self, entry, entry["menus"] or 12, lambda: save_settings(self.app.settings),
                                               title=_("Buffet menu of {application}").format(application=name))
             self.preferences[app] = dialog
         dialog.present()
+
+    def on_button_side(self, combo):
+        # For the applications opened from now on: the launcher tells the module
+        self.app.settings["button-side"] = combo.get_active_id()
+        save_settings(self.app.settings)
+        write_launcher(combo.get_active_id())
 
     def on_start_at_login(self, switch, _param):
         set_autostart(switch.get_active())

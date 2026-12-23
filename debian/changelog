@@ -1,3 +1,35 @@
+buffet-menu (0.1.3) unstable; urgency=medium
+
+  * A setting for where the Buffet button sits in the applications' header
+    bars: at the far left, where a menu bar's File menu would be (now the
+    default), or on the right, next to the window buttons (as before). With
+    the button at the left, the Buffet menu lines up with the window's left
+    edge.
+  * Translations of the new texts into Spanish, French, German and
+    Brazilian Portuguese.
+  * No more deprecation warnings from the settings window on newer GLibs
+    (Linux Mint 27): menu entries are read through GioUnix there.
+  * An application's settings show the layout its Buffet menu picked the
+    first time it opened, also when they were opened before that.
+  * New defaults for an application's Buffet menu: the first time it opens,
+    two menus to a row for an application with up to 4 menus, and for more,
+    one row, then as many to each row as fit; menus stacked up under one
+    another, packed (see below). Applications already set up keep their
+    settings.
+  * The first time Buffet Menu runs, Linux Mint's applications with a menu
+    bar get the Buffet menu: Files, Update Manager, Text Editor, Bluetooth
+    Manager, Character Map, Document Viewer, Drawing, Image Viewer, Printers
+    and Transmission, those installed. Each can be removed in its window.
+    Lists set up with an earlier version stay as they are.
+  * A third choice for an application's rows: Stacked up, packed. Each
+    menu after the first row goes under the shortest column so far, if
+    that saves at least two items' height: a shorter Buffet menu (Help
+    under View in Printers). It never comes out taller than plain stacking.
+  * Printers is offered in the list of applications: its launcher's path
+    to the program (${prefix}/share/…) is now followed.
+
+ -- Wesley Hayslip <xl_cheese@hotmail.com>  Wed, 23 Dec 2026 19:46:45 +0000
+
 buffet-menu (0.1.2) unstable; urgency=medium
 
   * A copy of Buffet Menu's folder run while the package is installed
