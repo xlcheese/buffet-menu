@@ -1,4 +1,4 @@
-buffet-menu (0.1.3) UNRELEASED; urgency=medium
+buffet-menu (0.1.3) unstable; urgency=medium
 
   * A setting for where the Buffet button sits in the applications' header
     bars: at the far left, where a menu bar's File menu would be (now the
@@ -28,7 +28,7 @@ buffet-menu (0.1.3) UNRELEASED; urgency=medium
   * Printers is offered in the list of applications: its launcher's path
     to the program (${prefix}/share/…) is now followed.
 
- -- Wesley Hayslip <xl_cheese@hotmail.com>  Tue, 22 Dec 2026 12:00:00 +0000
+ -- Wesley Hayslip <xl_cheese@hotmail.com>  Wed, 23 Dec 2026 19:46:45 +0000
 
 buffet-menu (0.1.2) unstable; urgency=medium
 
