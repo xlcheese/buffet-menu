@@ -73,7 +73,7 @@ BUTTON_END = "end"        # the Buffet button at the right of the header bar, ne
 BUTTON_START = "start"    # at the far left, where a menu bar's File menu would be
 # Where the Buffet button goes until it's chosen in the settings window. Only a choice made there is saved, so that a
 # change of this default reaches everyone who hasn't chosen
-DEFAULT_BUTTON_SIDE = BUTTON_END
+DEFAULT_BUTTON_SIDE = BUTTON_START
 DEFAULT_SHORTCUT = "<Control><Alt>n"
 # How many windows' menus are kept loaded, to show them without waiting
 LOADED_WINDOWS = 8
@@ -867,8 +867,8 @@ class SettingsWindow(Gtk.ApplicationWindow):
         login = Gtk.Switch(active=os.path.exists(AUTOSTART_FILE), halign=Gtk.Align.START)
         login.connect("notify::active", self.on_start_at_login)
         button_side = Gtk.ComboBoxText(halign=Gtk.Align.START)
-        button_side.append(BUTTON_END, _("On the right"))
         button_side.append(BUTTON_START, _("At the far left"))
+        button_side.append(BUTTON_END, _("On the right"))
         button_side.set_active_id(chosen_button_side(app.settings))
         button_side.connect("changed", self.on_button_side)
         rows = ((_("Buffet button"), button_side,
