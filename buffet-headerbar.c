@@ -12,6 +12,11 @@
  * set_service_running()). And it tells Buffet Menu when the application's first main window has a header bar of
  * its own, or no menu bar: the application can't have the Buffet menu.
  *
+ * With Buffet Menu's "Other applications' menu buttons" switch on, the module is also loaded into every GTK 3
+ * application (see GTK_MODULES in Buffet Menu's set_up_menu_buttons()). In an application not started by the
+ * launcher, it only moves the menu button of a main window's header bar (its ☰ or ⋮ button) to the Buffet button's
+ * side, as the file MENU_BUTTONS_FILE says, and does nothing else; without the file, nothing at all.
+ *
  * Build: gcc -shared -fPIC -O2 -o libbuffet-headerbar.so buffet-headerbar.c $(pkg-config --cflags --libs gtk+-3.0)
  */
 
@@ -45,6 +50,11 @@ static gchar *app_id = NULL;
 /* Where the Buffet button goes in the header bar (Buffet Menu's "Buffet button" setting, which its launcher passes on
  * as BUFFET_MENU_BUTTON_SIDE): at the far left ("start"), or at the right, next to the window buttons (the default) */
 static gboolean button_at_start = FALSE;
+/* In the user's configuration folder: "start" or "end", where other applications' menu buttons go */
+#define MENU_BUTTONS_FILE "buffet-menu/menu-buttons"
+/* The icons of a menu button that holds an application's menu: ☰ and ⋮ */
+static const gchar *MENU_BUTTON_ICONS[] = { "open-menu-symbolic", "open-menu", "view-more-symbolic",
+                                            "view-more-horizontal-symbolic", NULL };
 
 static void
 find_menu_bar (GtkWidget *widget, gpointer found)
@@ -627,19 +637,172 @@ on_hierarchy_changed (GSignalInvocationHint *hint, guint count, const GValue *va
   return TRUE;
 }
 
+/* Other applications' menu buttons (see the top of this file) */
+
+/* The icon name of an image, or NULL */
+static const gchar *
+image_icon_name (GtkWidget *widget)
+{
+  GtkImage *image = GTK_IMAGE (widget);
+  const gchar *name = NULL;
+  GIcon *icon = NULL;
+
+  switch (gtk_image_get_storage_type (image))
+    {
+    case GTK_IMAGE_ICON_NAME:
+      gtk_image_get_icon_name (image, &name, NULL);
+      return name;
+    case GTK_IMAGE_GICON:
+      gtk_image_get_gicon (image, &icon, NULL);
+      if (G_IS_THEMED_ICON (icon) && g_themed_icon_get_names (G_THEMED_ICON (icon)) != NULL)
+        return g_themed_icon_get_names (G_THEMED_ICON (icon))[0];
+      return NULL;
+    default:
+      return NULL;
+    }
+}
+
+static void
+find_menu_icon (GtkWidget *widget, gpointer found)
+{
+  const gchar *name;
+
+  if (*(gboolean *) found)
+    return;
+  if (GTK_IS_IMAGE (widget))
+    {
+      name = image_icon_name (widget);
+      *(gboolean *) found = name != NULL && g_strv_contains (MENU_BUTTON_ICONS, name);
+    }
+  else if (GTK_IS_CONTAINER (widget))
+    gtk_container_forall (GTK_CONTAINER (widget), find_menu_icon, found);
+}
+
+/* A menu button with the ☰ or ⋮ icon */
+static gboolean
+is_app_menu_button (GtkWidget *widget)
+{
+  gboolean found = FALSE;
+  GtkWidget *image;
+
+  if (!GTK_IS_MENU_BUTTON (widget))
+    return FALSE;
+  image = gtk_button_get_image (GTK_BUTTON (widget));
+  if (image != NULL)
+    find_menu_icon (image, &found);
+  if (!found)
+    find_menu_icon (widget, &found);
+  return found;
+}
+
+/* The header bars of a title bar: several in some (gedit's) */
+static void
+collect_header_bars (GtkWidget *widget, gpointer list)
+{
+  if (GTK_IS_HEADER_BAR (widget))
+    *(GList **) list = g_list_prepend (*(GList **) list, widget);
+  else if (GTK_IS_CONTAINER (widget))
+    gtk_container_forall (GTK_CONTAINER (widget), collect_header_bars, list);
+}
+
+/* Where other applications' menu buttons go, from MENU_BUTTONS_FILE: GTK_PACK_START or GTK_PACK_END, or -1 */
+static gint
+menu_buttons_side (void)
+{
+  gchar *path = g_build_filename (g_get_user_config_dir (), MENU_BUTTONS_FILE, NULL);
+  gchar *text = NULL;
+  gint side = -1;
+
+  if (g_file_get_contents (path, &text, NULL, NULL))
+    {
+      g_strstrip (text);
+      side = g_strcmp0 (text, "start") == 0 ? GTK_PACK_START : g_strcmp0 (text, "end") == 0 ? GTK_PACK_END : -1;
+    }
+  g_free (text);
+  g_free (path);
+  return side;
+}
+
+/* Moves the window's menu button to the side the file says, if it has just one, in a header bar */
+static gboolean
+move_menu_button (gpointer data)
+{
+  GtkWindow *window = data;
+  GtkWidget *titlebar, *button = NULL, *header = NULL;
+  GList *headers = NULL, *children, *l, *h;
+  gint side = menu_buttons_side (), count = 0;
+  GtkPackType pack_type;
+
+  titlebar = gtk_widget_in_destruction (GTK_WIDGET (window)) ? NULL : gtk_window_get_titlebar (window);
+  if (side >= 0 && titlebar != NULL)
+    collect_header_bars (titlebar, &headers);
+  for (h = headers; h != NULL; h = h->next)
+    {
+      children = gtk_container_get_children (GTK_CONTAINER (h->data));
+      for (l = children; l != NULL; l = l->next)
+        if (gtk_widget_get_visible (l->data) && is_app_menu_button (l->data))
+          {
+            count++;
+            button = l->data;
+            header = h->data;
+          }
+      g_list_free (children);
+    }
+  g_list_free (headers);
+  /* More than one: which holds the application's menu isn't clear, so they're left as they are */
+  if (count == 1)
+    {
+      gtk_container_child_get (GTK_CONTAINER (header), button, "pack-type", &pack_type, NULL);
+      if ((gint) pack_type != side)
+        {
+          g_object_ref (button);
+          gtk_container_remove (GTK_CONTAINER (header), button);
+          if (side == GTK_PACK_START)
+            gtk_header_bar_pack_start (GTK_HEADER_BAR (header), button);
+          else
+            gtk_header_bar_pack_end (GTK_HEADER_BAR (header), button);
+          /* The outermost: at the far left, or at the right next to the window buttons */
+          gtk_container_child_set (GTK_CONTAINER (header), button, "position", 0, NULL);
+          g_object_unref (button);
+        }
+    }
+  g_object_unref (window);
+  return G_SOURCE_REMOVE;
+}
+
+/* Once a main window is on screen, and again a little later: some applications add their buttons after that */
+static void
+on_menu_window_mapped (GtkWidget *window, gpointer data)
+{
+  g_idle_add (move_menu_button, g_object_ref (window));
+  g_timeout_add (500, move_menu_button, g_object_ref (window));
+}
+
+/* A window's realize, in an application not started by Buffet Menu's launcher */
+static void
+menu_button_realize (GtkWidget *widget)
+{
+  original_realize (widget);
+  if (is_main_window (GTK_WINDOW (widget)) && g_object_get_data (G_OBJECT (widget), "buffet-menu-button") == NULL)
+    {
+      g_object_set_data (G_OBJECT (widget), "buffet-menu-button", GINT_TO_POINTER (TRUE));
+      g_signal_connect (widget, "map", G_CALLBACK (on_menu_window_mapped), NULL);
+    }
+}
+
 /* Uses buffet_realize for the kinds of window whose classes were set up before the module was loaded */
 static void
-replace_realize (GType type)
+replace_realize (GType type, void (*realize) (GtkWidget *widget))
 {
   GtkWidgetClass *klass = g_type_class_peek (type);
   GType *children;
   guint count, i;
 
   if (klass != NULL && klass->realize == original_realize)
-    klass->realize = buffet_realize;
+    klass->realize = realize;
   children = g_type_children (type, &count);
   for (i = 0; i < count; i++)
-    replace_realize (children[i]);
+    replace_realize (children[i], realize);
   g_free (children);
 }
 
@@ -695,10 +858,17 @@ gtk_module_init (gint *argc, gchar ***argv)
     return;
   original_realize = klass->realize;
   app_id = g_strdup (g_getenv ("BUFFET_MENU_APP"));
+  if (app_id == NULL)
+    {
+      /* Not started by Buffet Menu's launcher: loaded for other applications' menu buttons, if they're to move */
+      if (menu_buttons_side () >= 0)
+        replace_realize (GTK_TYPE_WINDOW, menu_button_realize);
+      return;
+    }
   button_at_start = g_strcmp0 (g_getenv ("BUFFET_MENU_BUTTON_SIDE"), "start") == 0;
   find_translations ();
   restore_environment ();
-  replace_realize (GTK_TYPE_WINDOW);
+  replace_realize (GTK_TYPE_WINDOW, buffet_realize);
   g_bus_watch_name (G_BUS_TYPE_SESSION, SERVICE, G_BUS_NAME_WATCHER_FLAGS_NONE, on_service_appeared,
                     on_service_vanished, NULL, NULL);
   g_signal_add_emission_hook (g_signal_lookup ("hierarchy-changed", GTK_TYPE_WIDGET), 0, on_hierarchy_changed,

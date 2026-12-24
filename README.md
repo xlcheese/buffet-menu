@@ -101,7 +101,9 @@ forget about it.
   then as many to each row as fit. Menus start "Stacked up, packed": each menu after the first row goes
   under the shortest column, when that makes the Buffet menu shorter.
 - **The Buffet button** goes at the far left of the header bar, where a menu bar's File menu would be, or
-  on the right, next to the window buttons, as you choose at the bottom of the window. **Keyboard shortcut and Start at login** are there too. Start at login is on from
+  on the right, next to the window buttons, as you choose at the bottom of the window.
+  **Menu buttons too** moves other applications' ☰ button (those with a header bar of their own) to the same
+  side, in GTK 3 applications on Cinnamon or GNOME. **Keyboard shortcut and Start at login** are there too. Start at login is on from
   the start; without it, the applications' menu bars come back until Buffet Menu is started again.
 - **The menu works like a menu bar's:** keyboard shortcuts next to the items, ticks and choices that
   follow the application, greyed-out items it has disabled, access keys with Alt, and the arrow keys.

@@ -382,6 +382,46 @@ def enable(app):
     keyfile.save_to_file(target)
 
 
+# Other applications' menu buttons (their ☰ or ⋮ button) on the Buffet button's side: the header bar module is loaded
+# into every GTK 3 application, through the desktop's list of GTK modules, and moves them as this file says
+MENU_BUTTONS_FILE = os.path.join(CONFIG_DIR, "menu-buttons")
+XSETTINGS_SCHEMAS = ("org.cinnamon.settings-daemon.plugins.xsettings", "org.gnome.settings-daemon.plugins.xsettings")
+MODULE_FILE_NAME = "libbuffet-headerbar.so"
+
+
+def desktop_gtk_modules():
+    """The desktop's settings with its list of GTK modules, which its settings daemon gives every GTK 3 application,
+    also those already running: Cinnamon's, or GNOME's. None on another desktop."""
+    source = Gio.SettingsSchemaSource.get_default()
+    for name in XSETTINGS_SCHEMAS:
+        schema = source.lookup(name, True) if source else None
+        if schema is not None and schema.has_key("enabled-gtk-modules"):
+            return Gio.Settings.new(name)
+    return None
+
+
+def set_up_menu_buttons(on, side):
+    """Other applications' menu buttons on this side ("start" or "end"), or as they were."""
+    if on:
+        os.makedirs(CONFIG_DIR, exist_ok=True)
+        with open(MENU_BUTTONS_FILE, "w", encoding="utf-8") as target:
+            target.write(side + "\n")
+    elif os.path.exists(MENU_BUTTONS_FILE):
+        os.remove(MENU_BUTTONS_FILE)
+    settings = desktop_gtk_modules()
+    if settings is None:
+        return
+    # This copy of Buffet Menu's module, as its launcher uses: a copy of its folder's, once built, or else the
+    # installed one's (each time Buffet Menu starts, it's put right, see do_startup())
+    module = HEADER_BAR_MODULE if os.path.exists(HEADER_BAR_MODULE) else None
+    modules = [m for m in settings.get_strv("enabled-gtk-modules") if os.path.basename(m) != MODULE_FILE_NAME]
+    if on and module:
+        modules.append(module)
+    if modules != settings.get_strv("enabled-gtk-modules"):
+        settings.set_strv("enabled-gtk-modules", modules)
+        Gio.Settings.sync()
+
+
 def enable_starting_apps():
     """Gives the Buffet menu to the STARTING_APPS that are installed and don't have it yet. Returns them."""
     enabled = []
@@ -534,6 +574,9 @@ class BuffetMenuApp(Gtk.Application):
         # The settings window's icon (in the window list and Alt+Tab)
         Gtk.Window.set_default_icon_name(APP_ICON_NAME)
         write_launcher()
+        if self.settings.get("menu-buttons"):
+            # Kept up to date: the module may have moved (Buffet Menu installed since, or a copy of its folder built)
+            set_up_menu_buttons(True, chosen_button_side(self.settings))
         # The Buffet button of the header bar module asks for a window's menus with this action
         show_window = Gio.SimpleAction.new("show-window", GLib.VariantType.new("u"))
         show_window.connect("activate", lambda _action, xid: self.show_menu(False, xid.get_uint32()))
@@ -900,8 +943,15 @@ class SettingsWindow(Gtk.ApplicationWindow):
         button_side.append(BUTTON_END, _("On the right"))
         button_side.set_active_id(chosen_button_side(app.settings))
         button_side.connect("changed", self.on_button_side)
+        menu_buttons = Gtk.Switch(active=bool(app.settings.get("menu-buttons")), halign=Gtk.Align.START)
+        menu_buttons.connect("notify::active", self.on_menu_buttons)
+        menu_buttons_hint = _("Other applications' ☰ button on the same side, those with a header bar of their own")
+        if desktop_gtk_modules() is None:
+            menu_buttons.set_sensitive(False)
+            menu_buttons_hint = _("Needs Cinnamon or GNOME")
         rows = ((_("Buffet button"), button_side,
                  _("Where it sits in the header bar, for the applications opened from now on")),
+                (_("Menu buttons too"), menu_buttons, menu_buttons_hint),
                 (_("Keyboard shortcut"), self.shortcut_button, _("Shows the Buffet menu of the active window")),
                 (_("Start at login"), login, _("Without it, the menu bars come back until Buffet Menu is started")))
         for row, (label, widget, note_text) in enumerate(rows):
@@ -1014,6 +1064,14 @@ class SettingsWindow(Gtk.ApplicationWindow):
         self.app.settings["button-side"] = combo.get_active_id()
         save_settings(self.app.settings)
         write_launcher(combo.get_active_id())
+        if self.app.settings.get("menu-buttons"):
+            set_up_menu_buttons(True, combo.get_active_id())
+
+    def on_menu_buttons(self, switch, _param):
+        # The applications' windows opened from now on, also in applications already running
+        self.app.settings["menu-buttons"] = switch.get_active()
+        save_settings(self.app.settings)
+        set_up_menu_buttons(switch.get_active(), chosen_button_side(self.app.settings))
 
     def on_start_at_login(self, switch, _param):
         set_autostart(switch.get_active())

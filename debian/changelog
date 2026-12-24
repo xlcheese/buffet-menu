@@ -1,3 +1,15 @@
+buffet-menu (0.1.4) UNRELEASED; urgency=medium
+
+  * Menu buttons too: a switch that puts other applications' menu button
+    (their ☰ or ⋮ button, in a header bar of their own) on the Buffet
+    button's side, at the far left or on the right. Buffet Menu's module is
+    given to every GTK 3 application through the desktop's list of GTK
+    modules (Cinnamon's or GNOME's), also those already running; in
+    applications without the Buffet menu it only moves that button, and
+    leaves a header bar with more than one such button as it is.
+
+ -- Wesley Hayslip <xl_cheese@hotmail.com>  Thu, 24 Dec 2026 00:28:26 -0000
+
 buffet-menu (0.1.3) unstable; urgency=medium
 
   * A setting for where the Buffet button sits in the applications' header
