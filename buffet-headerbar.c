@@ -52,7 +52,8 @@ static gchar *app_id = NULL;
 static gboolean button_at_start = FALSE;
 /* In the user's configuration folder: "start" or "end", where other applications' menu buttons go */
 #define MENU_BUTTONS_FILE "buffet-menu/menu-buttons"
-/* The icons of a menu button that holds an application's menu: ☰ and ⋮ */
+/* The icons of a menu button that holds an application's menu: ☰ and ⋮ (also with XApp's "xsi-" in front, as in
+ * Linux Mint's applications) */
 static const gchar *MENU_BUTTON_ICONS[] = { "open-menu-symbolic", "open-menu", "view-more-symbolic",
                                             "view-more-horizontal-symbolic", NULL };
 
@@ -672,20 +673,22 @@ find_menu_icon (GtkWidget *widget, gpointer found)
   if (GTK_IS_IMAGE (widget))
     {
       name = image_icon_name (widget);
+      if (name != NULL && g_str_has_prefix (name, "xsi-"))
+        name += strlen ("xsi-");
       *(gboolean *) found = name != NULL && g_strv_contains (MENU_BUTTON_ICONS, name);
     }
   else if (GTK_IS_CONTAINER (widget))
     gtk_container_forall (GTK_CONTAINER (widget), find_menu_icon, found);
 }
 
-/* A menu button with the ☰ or ⋮ icon */
+/* A button with the ☰ or ⋮ icon: a menu button, or a plain button that opens a menu (Software Manager's) */
 static gboolean
 is_app_menu_button (GtkWidget *widget)
 {
   gboolean found = FALSE;
   GtkWidget *image;
 
-  if (!GTK_IS_MENU_BUTTON (widget))
+  if (!GTK_IS_BUTTON (widget))
     return FALSE;
   image = gtk_button_get_image (GTK_BUTTON (widget));
   if (image != NULL)
