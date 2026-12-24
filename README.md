@@ -5,7 +5,7 @@
 
 ![Files, with all of its menus open at once in the Buffet menu](screenshots/NemoBuffetMenuOpen.png)
 
-Buffet Menu gives the GTK 3 applications you already use, such as Linux Mint's Nemo File Manager, Xed Text Editor, and Update Manager a modern header bar with a Buffet button in place of their menu bar. Nothing about the applications changes.  You can remove one from the list in the app, and it's back as it was with its original menu bar.  
+Buffet Menu gives the GTK 3 applications you already use, such as Linux Mint's Nemo File Manager, Xed Text Editor, and Update Manager, a modern header bar with a Buffet button in place of their menu bar. Nothing about the applications changes.  You can remove one from the list in the app, and it's back as it was with its original menu bar.  
 
 <table>
   <tr>
