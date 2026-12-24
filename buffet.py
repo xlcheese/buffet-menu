@@ -379,7 +379,7 @@ class BuffetMenu:
         self.layout = layout
         self.fixed_per_row = fixed_per_row
         self.width = WIDTH_WINDOW
-        self.rows = ROWS_LINED
+        self.rows = DEFAULT_SETTINGS["rows"]
         self.no_room = NO_ROOM_MOVE
         self.on_layout_chosen = None   # called with the layout and menus per row when the menu picks them itself
         self.per_row = len(menus)
