@@ -167,17 +167,18 @@ python3 buffet_menu_test.py            # the Buffet menu, as set in Edit → Pre
 python3 buffet_menu_test.py --classic  # the same menus as a normal menu bar
 ```
 
-Open the menu with the button at the top right, or with F10. Alt+F, Alt+E… open it at a menu, and the
+Open the menu with the button at the top left, or with F10. Alt+F, Alt+E… open it at a menu, and the
 arrow keys move across the columns. The status line shows how long it took to choose an item.
 
 **Edit → Preferences** sets how the menu looks:
 
 - **Menu layout:** one row, then equal rows (7 menus become 4 + 3); one row, then fill each row; two
-  rows; or a fixed number of menus per row. Shorter rows line up on the right, near the button.
+  rows; or a fixed number of menus per row. A shorter last row lines up on the right.
 - **Row width:** as wide as the application's window, or the screen.
 - **When there's no room below the title bar:** move the menu up (above the title bar, or over it), or
   change the rows to fit.
-- **Rows:** lined up, or stacked up (each menu right under the one above it: a shorter menu).
+- **Rows:** lined up; stacked up (each menu right under the one above it: a shorter menu); or stacked
+  up, packed (each menu under the shortest column: shorter still).
 - **Keyboard shortcuts:** next to each item, in a tooltip, or hidden.
 
 ![The preferences](screenshots/preferences.png)
