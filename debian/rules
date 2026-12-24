@@ -5,6 +5,12 @@
 
 # the program's modules are in their own folder: compile them on install, remove the
 # compiled copies again on uninstall. The header bar module there is a GTK module, not a
-# Python extension: it keeps its name
+# Python extension: dh_python3 would take it for one, and make the package depend on the
+# build's own Python (python3.12), so it's set aside while dh_python3 runs. Any Python 3 from
+# 3.10 on runs the modules (-V): the same build installs on Linux Mint 22 (Ubuntu 24.04) and
+# on later releases with a newer Python, as the PPA copies it there
+MODULE = debian/buffet-menu/usr/lib/buffet-menu/libbuffet-headerbar.so
 override_dh_python3:
-	dh_python3 --no-ext-rename /usr/lib/buffet-menu
+	mv $(MODULE) debian/libbuffet-headerbar.so.aside
+	dh_python3 -V 3.10- /usr/lib/buffet-menu
+	mv debian/libbuffet-headerbar.so.aside $(MODULE)

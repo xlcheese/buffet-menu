@@ -74,18 +74,29 @@ once. **Ctrl+Alt+N** opens and closes it from the keyboard.
 
 ### Install
 
-On Linux Mint 22 (or Ubuntu 24.04), download `buffet-menu_0.1.0_amd64.deb` from the
-[Releases](https://github.com/xlcheese/buffet-menu/releases) page, then:
+On Linux Mint 22 or 27 (or Ubuntu 24.04 or 26.04), from the xl-apps PPA, so new versions come
+through Update Manager like any other app:
 
 ```bash
-sudo apt install ./buffet-menu_0.1.0_amd64.deb
+sudo add-apt-repository ppa:xl-cheese/xl-apps
 ```
 
-apt installs what it needs with it (`appmenu-gtk3-module`, `gir1.2-keybinder-3.0`). Then:
+```bash
+sudo apt update && sudo apt install buffet-menu
+```
 
-1. Open **Buffet Menu** from the applications menu (it's in Preferences).
-2. Choose an application on the left and click **+**.
-3. Close the application and open it again from the menu: its menu bar is gone, and the Buffet button
+Or download the `.deb` from the [latest release](https://github.com/xlcheese/buffet-menu/releases/latest)
+and install it (updates are then by hand):
+
+```bash
+sudo apt install ./buffet-menu_0.1.3_amd64.deb
+```
+
+Either way, apt installs what it needs with it (`appmenu-gtk3-module`, `gir1.2-keybinder-3.0`). Then:
+
+1. Open **Buffet Menu** from the applications menu (it's in Preferences). Linux Mint's applications
+   with a menu bar get the Buffet menu right away; to add another, choose it on the left and click **+**.
+2. Close the application and open it again from the menu: its menu bar is gone, and the Buffet button
    in its header bar shows all of its menus.
 
 Buffet Menu starts at login from then on, and does its work quietly in the background: set it up, and

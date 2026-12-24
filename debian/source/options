@@ -1,0 +1,4 @@
+# not needed to build the package: kept out of the source upload
+tar-ignore = "screenshots"
+tar-ignore = "docs"
+tar-ignore = ".github"
