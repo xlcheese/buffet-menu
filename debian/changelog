@@ -1,4 +1,4 @@
-buffet-menu (0.1.3) unstable; urgency=medium
+buffet-menu (0.1.3) noble; urgency=medium
 
   * A setting for where the Buffet button sits in the applications' header
     bars: at the far left, where a menu bar's File menu would be (now the
@@ -7,6 +7,9 @@ buffet-menu (0.1.3) unstable; urgency=medium
     edge.
   * Translations of the new texts into Spanish, French, German and
     Brazilian Portuguese.
+  * First release in the xl-apps PPA (ppa:xl-cheese/xl-apps). The package
+    depends on any Python 3 from 3.10 on, not on the build's own, so the
+    same build installs on Linux Mint 22 and 27.
   * No more deprecation warnings from the settings window on newer GLibs
     (Linux Mint 27): menu entries are read through GioUnix there.
   * An application's settings show the layout its Buffet menu picked the
