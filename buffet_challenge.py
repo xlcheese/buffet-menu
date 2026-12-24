@@ -182,15 +182,17 @@ class ChallengeWindow(Gtk.ApplicationWindow):
             header = Gtk.HeaderBar(title="Buffet Menu Challenge", subtitle=round_title, show_close_button=True)
             self.menus = Gtk.ToggleButton(tooltip_text="Menu")
             self.menus.set_image(Gtk.Image.new_from_icon_name("buffet-menu-symbolic", Gtk.IconSize.BUTTON))
-            header.pack_end(self.menus)
+            # At the far left, where a menu bar's File menu would be, as Buffet Menu puts it by default
+            header.pack_start(self.menus)
             self.set_titlebar(header)
             # The buffet menu as it starts, whatever the test window's preferences say
             self.buffet = buffet.BuffetMenu(self.menus, header, buffet.XED_MENUS, self.on_chosen, lambda: None)
+            self.buffet.button_at_start = True
             self.menus.connect("toggled", self.on_buffet_toggled)
         self.menus.set_sensitive(False)
 
         # The command to find, and the button that starts the clock, in the middle: as far from the menu bar
-        # at the top left as from the buffet menu's button at the top right
+        # as from the Buffet button, both at the top left
         panel = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12, margin=24)
         self.prompt = Gtk.Label(wrap=True, justify=Gtk.Justification.CENTER)
         self.prompt.get_style_context().add_class("challenge-task")
