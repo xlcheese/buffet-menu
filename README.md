@@ -1,11 +1,11 @@
-<p align="center"><img width="128" height="128" alt="buffet-menu" src="https://github.com/user-attachments/assets/2b63f4c3-7397-4b7f-8fb4-f76ecd49f327" /></p>
+<p align="center"><img width="128" height="128" alt="buffet-menu" src="icons/buffet-menu.svg" /></p>
 <h1 align="center">Buffet Menu</h1>
 
-**We can have our cake and eat it too.**  See all the menus of an app at once.  One button in the title bar lays out File, Edit, View and all the others side by side like a buffet. No more hunting through different menus to find that one menu item.  We also save a little screen real estate by removing the menu bar and makes these apps match more closely in style to other apps who have hamburger menus. 
+**We can have our cake and eat it too.**  See all the menus of an app at once.  One button in the title bar lays out File, Edit, View and all the others side by side like a buffet. No more hunting through different menus to find that one menu item.  We also save a little screen real estate by removing the menu bar and make these apps match more closely in style to other apps that have hamburger menus. 
 
 ![Files, with all of its menus open at once in the Buffet menu](screenshots/NemoBuffetMenuOpen.png)
 
-Buffet Menu gives the GTK 3 applications you already use, such as Linux Mint's Nemo File Manager, Xed Text Editor, Update Manager a modern header bar with a Buffet button in place of their menu bar. Nothing about the applications changes.  You can remove one from the list in the app, and it's back as it was with its original menubar.  
+Buffet Menu gives the GTK 3 applications you already use, such as Linux Mint's Nemo File Manager, Xed Text Editor, and Update Manager a modern header bar with a Buffet button in place of their menu bar. Nothing about the applications changes.  You can remove one from the list in the app, and it's back as it was with its original menu bar.  
 
 <table>
   <tr>
@@ -21,7 +21,7 @@ Buffet Menu gives the GTK 3 applications you already use, such as Linux Mint's N
 ## Why you might like it
 
 - **Find things at a glance.** Is it in Edit or Tools? You don't have to remember: every menu is open at
-  once, and any command is two clicks away just as it was with a menubar..
+  once, and any command is the same two clicks away, without guessing which menu it's in.
 - **More room for your work.** The menu bar's row goes away; the window's title, its buttons and the
   Buffet button share one header bar.
 - **A tidier, more uniform desktop.** Applications with a menu bar get the same clean header bar as the newer ones, with their menu where you expect it: at the top left, where File always was. (Or on the right, if you choose.)
