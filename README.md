@@ -1,14 +1,11 @@
-# Buffet Menu
+<p align="center"><img width="128" height="128" alt="buffet-menu" src="https://github.com/user-attachments/assets/2b63f4c3-7397-4b7f-8fb4-f76ecd49f327" /></p>
+<h1 align="center">Buffet Menu</h1>
 
-**Every menu of an application, at once.** One button in the title bar lays out File, Edit, View and
-all the others side by side, like a buffet: see everything, take what you need. No more opening one
-menu after another to find that one command.
+**We can have our cake and eat it too.**  See all the menus of an app at once.  One button in the title bar lays out File, Edit, View and all the others side by side like a buffet. No more hunting through different menus to find that one menu item.  We also save a little screen real estate by removing the menu bar and makes these apps match more closely in style to other apps who have hamburger menus. 
 
 ![Files, with all of its menus open at once in the Buffet menu](screenshots/NemoBuffetMenuOpen.png)
 
-Buffet Menu gives the GTK 3 applications you already use, such as Linux Mint's Files, Text Editor and
-Update Manager, LibreOffice and Inkscape, a modern header bar with a Buffet button, in place of their
-menu bar. Nothing about the applications changes: remove one from the list, and it's back as it was.
+Buffet Menu gives the GTK 3 applications you already use, such as Linux Mint's Nemo File Manager, Xed Text Editor, Update Manager a modern header bar with a Buffet button in place of their menu bar. Nothing about the applications changes.  You can remove one from the list in the app, and it's back as it was with its original menubar.  
 
 <table>
   <tr>
@@ -24,12 +21,10 @@ menu bar. Nothing about the applications changes: remove one from the list, and 
 ## Why you might like it
 
 - **Find things at a glance.** Is it in Edit or Tools? You don't have to remember: every menu is open at
-  once, and any command is two clicks away.
+  once, and any command is two clicks away just as it was with a menubar..
 - **More room for your work.** The menu bar's row goes away; the window's title, its buttons and the
   Buffet button share one header bar.
-- **A tidier, more uniform desktop.** Applications with a menu bar get the same clean header bar as the
-  newer ones, with their menu where you expect it: at the top left, where File always was. (Or on the
-  right, if you prefer.)
+- **A tidier, more uniform desktop.** Applications with a menu bar get the same clean header bar as the newer ones, with their menu where you expect it: at the top left, where File always was. (Or on the right, if you choose.)
 - **Nothing to relearn.** It works like a menu bar: keyboard shortcuts next to the items, ticks and
   choices that follow the application, greyed-out items, Alt access keys, the arrow keys, and
   **Ctrl+Alt+N** to open it from the keyboard.
@@ -84,8 +79,8 @@ forget about it.
   ![An application's own settings: the layout of its Buffet menu](screenshots/BuffetMenuPreferences.png)
 
   ![Image Viewer's five menus, packed to fit its window](screenshots/ImageviewerBuffetMenuOpen.png)
-- **The Buffet button** goes at the far left of the header bar, where a menu bar's File menu would be, or
-  on the right, next to the window buttons, as you choose at the bottom of the window. **Keyboard shortcut and Start at login** are there too. Start at login is on from
+- **The Buffet button** goes at the far left of the header bar by default, where a menu bar's File menu would be, or
+  on the right, next to the window buttons, if you choose within Buffet Menu's window. **Keyboard shortcut and Start at login** are there too. Start at login is on from
   the start; without it, the applications' menu bars come back until Buffet Menu is started again.
 - **The menu works like a menu bar's:** keyboard shortcuts next to the items, ticks and choices that
   follow the application, greyed-out items it has disabled, access keys with Alt, and the arrow keys.
