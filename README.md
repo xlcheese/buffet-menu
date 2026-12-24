@@ -4,11 +4,22 @@
 all the others side by side, like a buffet: see everything, take what you need. No more opening one
 menu after another to find that one command.
 
-![The Buffet menu, with the menus of Xed](screenshots/buffet-menu.png)
+![Files, with all of its menus open at once in the Buffet menu](screenshots/NemoBuffetMenuOpen.png)
 
 Buffet Menu gives the GTK 3 applications you already use, such as Linux Mint's Files, Text Editor and
 Update Manager, LibreOffice and Inkscape, a modern header bar with a Buffet button, in place of their
 menu bar. Nothing about the applications changes: remove one from the list, and it's back as it was.
+
+<table>
+  <tr>
+    <td><img src="screenshots/ImageviewerMenubar.png" alt="Image Viewer with its menu bar"></td>
+    <td><img src="screenshots/ImageviewerBuffetMenu.png" alt="Image Viewer with the Buffet button instead"></td>
+  </tr>
+  <tr>
+    <td align="center">Before: Image Viewer with its menu bar</td>
+    <td align="center">After: the Buffet button, and one row less</td>
+  </tr>
+</table>
 
 ## Why you might like it
 
@@ -28,9 +39,7 @@ menu bar. Nothing about the applications changes: remove one from the list, and 
   at login and works quietly in the background.
 - **In your language:** English, Spanish, French, German and Brazilian Portuguese.
 
-<!-- Screenshot to add: Buffet Menu's own window (applications on the left, those with the Buffet menu on
-     the right, settings at the bottom), replacing screenshots/app.png -->
-![The Buffet Menu app](screenshots/app.png)
+![The Buffet Menu app: applications on the left, those with the Buffet menu on the right](screenshots/app.png)
 
 ## Install
 
@@ -71,6 +80,8 @@ forget about it.
   opens, it picks two menus to a row for an application with up to 4 menus, and for more, one row,
   then as many to each row as fit. Menus start "Stacked up, packed": each menu after the first row goes
   under the shortest column, when that makes the Buffet menu shorter.
+
+  ![Image Viewer's five menus, packed to fit its window](screenshots/ImageviewerBuffetMenuOpen.png)
 - **The Buffet button** goes at the far left of the header bar, where a menu bar's File menu would be, or
   on the right, next to the window buttons, as you choose at the bottom of the window. **Keyboard shortcut and Start at login** are there too. Start at login is on from
   the start; without it, the applications' menu bars come back until Buffet Menu is started again.
