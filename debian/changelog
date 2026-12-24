@@ -7,6 +7,9 @@ buffet-menu (0.1.4) UNRELEASED; urgency=medium
     modules (Cinnamon's or GNOME's), also those already running; in
     applications without the Buffet menu it only moves that button, and
     leaves a header bar with more than one such button as it is.
+    Cinnamon's settings daemon only reads that list when it starts: turned
+    on, it applies from the next login; the side, and turning it off, at
+    once. Linux Mint's xsi- icons and plain ☰ buttons count too.
 
  -- Wesley Hayslip <xl_cheese@hotmail.com>  Thu, 24 Dec 2026 00:28:26 -0000
 

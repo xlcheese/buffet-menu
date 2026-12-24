@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Buffet Menu 0.1.0\n"
 "Report-Msgid-Bugs-To: https://github.com/xlcheese/buffet-menu/issues\n"
-"POT-Creation-Date: 2026-12-24 00:28+0000\n"
+"POT-Creation-Date: 2026-12-24 02:31+0000\n"
 "PO-Revision-Date: 2026-11-07 05:25+0000\n"
 "Last-Translator: Draft by Claude (needs native review)\n"
 "Language-Team: German\n"
@@ -141,8 +141,12 @@ msgid "On the right"
 msgstr "Rechts"
 
 #: buffet_menu.py:948
-msgid "Other applications' ☰ button on the same side, those with a header bar of their own"
-msgstr "Der ☰-Knopf anderer Anwendungen auf derselben Seite, bei denen mit eigener Kopfleiste"
+msgid ""
+"Other applications' ☰ button on the same side, once you've logged in again "
+"after turning it on"
+msgstr ""
+"Der ☰-Knopf anderer Anwendungen auf derselben Seite, nach dem Einschalten ab "
+"der nächsten Anmeldung"
 
 #: buffet_menu.py:951
 msgid "Needs Cinnamon or GNOME"
@@ -234,19 +238,19 @@ msgstr ""
 msgid "Buffet menu of {application}"
 msgstr "Buffet-Menü von {application}"
 
-#: buffet_menu.py:1087
+#: buffet_menu.py:1089
 msgid "None"
 msgstr "Keines"
 
-#: buffet_menu.py:1091
+#: buffet_menu.py:1093
 msgid "Press the keys… (Esc to cancel)"
 msgstr "Tasten drücken … (Esc zum Abbrechen)"
 
-#: buffet_menu.py:1108
+#: buffet_menu.py:1110
 msgid "That shortcut is taken"
 msgstr "Dieses Tastenkürzel ist bereits vergeben"
 
-#: buffet_menu.py:1108
+#: buffet_menu.py:1110
 msgid "Choose another one for Buffet Menu."
 msgstr "Wählen Sie ein anderes für Buffet Menu."
 
@@ -431,7 +435,7 @@ msgstr ""
 "Wird beim ersten Öffnen dieses Menüs gewählt, je nachdem, wie viele Menüs es "
 "gibt"
 
-#: buffet-headerbar.c:463
+#: buffet-headerbar.c:464
 msgid "Menu"
 msgstr "Menü"
 

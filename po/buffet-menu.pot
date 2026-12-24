@@ -6,9 +6,9 @@
 #, fuzzy
 msgid ""
 msgstr ""
-"Project-Id-Version: Buffet Menu 0.1.3\n"
+"Project-Id-Version: Buffet Menu 0.1.4\n"
 "Report-Msgid-Bugs-To: https://github.com/xlcheese/buffet-menu/issues\n"
-"POT-Creation-Date: 2026-12-24 00:28+0000\n"
+"POT-Creation-Date: 2026-12-24 02:31+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -134,8 +134,8 @@ msgstr ""
 
 #: buffet_menu.py:948
 msgid ""
-"Other applications' ☰ button on the same side, those with a header bar of "
-"their own"
+"Other applications' ☰ button on the same side, once you've logged in again "
+"after turning it on"
 msgstr ""
 
 #: buffet_menu.py:951
@@ -224,19 +224,19 @@ msgstr ""
 msgid "Buffet menu of {application}"
 msgstr ""
 
-#: buffet_menu.py:1087
+#: buffet_menu.py:1089
 msgid "None"
 msgstr ""
 
-#: buffet_menu.py:1091
+#: buffet_menu.py:1093
 msgid "Press the keys… (Esc to cancel)"
 msgstr ""
 
-#: buffet_menu.py:1108
+#: buffet_menu.py:1110
 msgid "That shortcut is taken"
 msgstr ""
 
-#: buffet_menu.py:1108
+#: buffet_menu.py:1110
 msgid "Choose another one for Buffet Menu."
 msgstr ""
 
@@ -407,7 +407,7 @@ msgstr ""
 msgid "Chosen the first time this menu opens, from how many menus there are"
 msgstr ""
 
-#: buffet-headerbar.c:463
+#: buffet-headerbar.c:464
 msgid "Menu"
 msgstr ""
 

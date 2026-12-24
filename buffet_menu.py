@@ -945,7 +945,7 @@ class SettingsWindow(Gtk.ApplicationWindow):
         button_side.connect("changed", self.on_button_side)
         menu_buttons = Gtk.Switch(active=bool(app.settings.get("menu-buttons")), halign=Gtk.Align.START)
         menu_buttons.connect("notify::active", self.on_menu_buttons)
-        menu_buttons_hint = _("Other applications' ☰ button on the same side, those with a header bar of their own")
+        menu_buttons_hint = _("Other applications' ☰ button on the same side, once you've logged in again after turning it on")
         if desktop_gtk_modules() is None:
             menu_buttons.set_sensitive(False)
             menu_buttons_hint = _("Needs Cinnamon or GNOME")
@@ -1068,7 +1068,9 @@ class SettingsWindow(Gtk.ApplicationWindow):
             set_up_menu_buttons(True, combo.get_active_id())
 
     def on_menu_buttons(self, switch, _param):
-        # The applications' windows opened from now on, also in applications already running
+        # Cinnamon's settings daemon only reads its list of GTK modules when it starts (it doesn't follow changes to
+        # enabled-gtk-modules): the module reaches the applications from the next login. Once it has, the side and
+        # turning it off apply at once, to the windows opened from then on, through MENU_BUTTONS_FILE
         self.app.settings["menu-buttons"] = switch.get_active()
         save_settings(self.app.settings)
         set_up_menu_buttons(switch.get_active(), chosen_button_side(self.app.settings))
