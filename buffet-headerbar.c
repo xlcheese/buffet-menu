@@ -24,6 +24,9 @@
 #include <dlfcn.h>
 #include <libintl.h>
 #include <gtk/gtk.h>
+#include <pwd.h>
+#include <stdlib.h>
+#include <unistd.h>
 #include <gdk/gdkx.h>
 
 /* Its texts are translated with Buffet Menu's (gettext domain buffet-menu) */
@@ -712,9 +715,19 @@ collect_header_bars (GtkWidget *widget, gpointer list)
 static gint
 menu_buttons_side (void)
 {
-  gchar *path = g_build_filename (g_get_user_config_dir (), MENU_BUTTONS_FILE, NULL);
-  gchar *text = NULL;
+  const gchar *started_by = g_getenv ("PKEXEC_UID") != NULL ? g_getenv ("PKEXEC_UID") : g_getenv ("SUDO_UID");
+  struct passwd *user = NULL;
+  gchar *path, *text = NULL;
   gint side = -1;
+
+  /* An application run as root by a user, with pkexec or sudo (Linux Mint's System Administration): that user's
+   * choice, in their configuration folder, not root's */
+  if (getuid () == 0 && started_by != NULL)
+    user = getpwuid ((uid_t) strtoul (started_by, NULL, 10));
+  if (user != NULL && user->pw_dir != NULL)
+    path = g_build_filename (user->pw_dir, ".config", MENU_BUTTONS_FILE, NULL);
+  else
+    path = g_build_filename (g_get_user_config_dir (), MENU_BUTTONS_FILE, NULL);
 
   if (g_file_get_contents (path, &text, NULL, NULL))
     {
@@ -726,13 +739,36 @@ menu_buttons_side (void)
   return side;
 }
 
+/* The menu buttons among a header bar's children, and in the boxes among them (Hypnotix keeps its buttons in boxes) */
+static void
+find_menu_buttons (GtkWidget *header, GtkWidget *container, gint depth, gint *count, GtkWidget **button,
+                   GtkWidget **found_header)
+{
+  GList *children = gtk_container_get_children (GTK_CONTAINER (container)), *l;
+
+  for (l = children; l != NULL; l = l->next)
+    {
+      if (!gtk_widget_get_visible (l->data))
+        continue;
+      if (is_app_menu_button (l->data))
+        {
+          (*count)++;
+          *button = l->data;
+          *found_header = header;
+        }
+      else if (depth == 0 && GTK_IS_BOX (l->data))
+        find_menu_buttons (header, l->data, 1, count, button, found_header);
+    }
+  g_list_free (children);
+}
+
 /* Moves the window's menu button to the side the file says, if it has just one, in a header bar */
 static gboolean
 move_menu_button (gpointer data)
 {
   GtkWindow *window = data;
-  GtkWidget *titlebar, *button = NULL, *header = NULL;
-  GList *headers = NULL, *children, *l, *h;
+  GtkWidget *titlebar, *button = NULL, *header = NULL, *parent;
+  GList *headers = NULL, *h;
   gint side = menu_buttons_side (), count = 0;
   GtkPackType pack_type;
 
@@ -740,32 +776,30 @@ move_menu_button (gpointer data)
   if (side >= 0 && titlebar != NULL)
     collect_header_bars (titlebar, &headers);
   for (h = headers; h != NULL; h = h->next)
-    {
-      children = gtk_container_get_children (GTK_CONTAINER (h->data));
-      for (l = children; l != NULL; l = l->next)
-        if (gtk_widget_get_visible (l->data) && is_app_menu_button (l->data))
-          {
-            count++;
-            button = l->data;
-            header = h->data;
-          }
-      g_list_free (children);
-    }
+    find_menu_buttons (h->data, h->data, 0, &count, &button, &header);
   g_list_free (headers);
   /* More than one: which holds the application's menu isn't clear, so they're left as they are */
   if (count == 1)
     {
-      gtk_container_child_get (GTK_CONTAINER (header), button, "pack-type", &pack_type, NULL);
+      parent = gtk_widget_get_parent (button);
+      /* In a box: the box's side */
+      gtk_container_child_get (GTK_CONTAINER (header), parent == header ? button : parent, "pack-type", &pack_type,
+                               NULL);
       if ((gint) pack_type != side)
         {
           g_object_ref (button);
-          gtk_container_remove (GTK_CONTAINER (header), button);
+          gtk_container_remove (GTK_CONTAINER (parent), button);
           if (side == GTK_PACK_START)
             gtk_header_bar_pack_start (GTK_HEADER_BAR (header), button);
           else
             gtk_header_bar_pack_end (GTK_HEADER_BAR (header), button);
           /* The outermost: at the far left, or at the right next to the window buttons */
           gtk_container_child_set (GTK_CONTAINER (header), button, "position", 0, NULL);
+          /* A menu (not a popover) lined up with the button's outer edge, so that it opens into the window (Pix's
+           * is lined up with its right edge, which at the far left would put it outside) */
+          if (GTK_IS_MENU_BUTTON (button) && gtk_menu_button_get_popup (GTK_MENU_BUTTON (button)) != NULL)
+            gtk_widget_set_halign (GTK_WIDGET (gtk_menu_button_get_popup (GTK_MENU_BUTTON (button))),
+                                   side == GTK_PACK_START ? GTK_ALIGN_START : GTK_ALIGN_END);
           g_object_unref (button);
         }
     }
