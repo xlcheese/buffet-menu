@@ -81,6 +81,8 @@ forget about it.
   then as many to each row as fit. Menus start "Stacked up, packed": each menu after the first row goes
   under the shortest column, when that makes the Buffet menu shorter.
 
+  ![An application's own settings: the layout of its Buffet menu](screenshots/BuffetMenuPreferences.png)
+
   ![Image Viewer's five menus, packed to fit its window](screenshots/ImageviewerBuffetMenuOpen.png)
 - **The Buffet button** goes at the far left of the header bar, where a menu bar's File menu would be, or
   on the right, next to the window buttons, as you choose at the bottom of the window. **Keyboard shortcut and Start at login** are there too. Start at login is on from
