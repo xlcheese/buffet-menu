@@ -576,19 +576,38 @@ class BuffetMenuApp(Gtk.Application):
         self.loaded = {}   # the menus loaded before, by window: (bus name, path) → RemoteMenu, the latest last
 
     def watch_installed_entries(self):
-        """Refreshes the copies when applications are installed, updated or removed while Buffet Menu runs."""
+        """Refreshes the copies when applications are installed, updated or removed while Buffet Menu runs. An
+        applications folder that doesn't exist yet (the first Flatpak, say, creates one) is watched for through the
+        nearest folder above it that does."""
+        for monitor in getattr(self, "entry_monitors", []):
+            monitor.cancel()
         self.entry_monitors = []
-        self.entry_refresh = None
+        self.entry_refresh = getattr(self, "entry_refresh", None)
+        watched = set()
         for data_dir in GLib.get_system_data_dirs():
             folder = os.path.join(data_dir, "applications")
-            if not os.path.isdir(folder):
+            waiting = not os.path.isdir(folder)
+            while not os.path.isdir(folder) and os.path.dirname(folder) != folder:
+                folder = os.path.dirname(folder)
+            if folder in watched:
                 continue
+            watched.add(folder)
             try:
                 monitor = Gio.File.new_for_path(folder).monitor_directory(Gio.FileMonitorFlags.NONE, None)
             except GLib.Error:
                 continue
-            monitor.connect("changed", self.on_installed_entries_changed)
+            monitor.connect("changed", self.on_folder_created if waiting else self.on_installed_entries_changed)
             self.entry_monitors.append(monitor)
+
+    def on_folder_created(self, _monitor, _file, _other, event):
+        # A folder on the way to an applications folder appeared: watched again, deeper, and refreshed
+        if event == Gio.FileMonitorEvent.CREATED:
+            GLib.idle_add(self.rewatch_installed_entries)
+
+    def rewatch_installed_entries(self):
+        self.watch_installed_entries()
+        self.on_installed_entries_changed()
+        return GLib.SOURCE_REMOVE
 
     def on_installed_entries_changed(self, *_args):
         # An installation changes many files at once: refreshed once, when it's done
