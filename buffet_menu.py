@@ -69,6 +69,8 @@ ICON_FILES = (("buffet-menu.svg", "scalable", APP_ICON_NAME),
               ("buffet-menu-16.svg", "16x16", APP_ICON_NAME))
 # Marks the applications' menu entries that Buffet Menu wrote, so that it only ever removes its own
 MARK = "X-Buffet-Menu"
+# In the copy: the menu entry it was made from, to follow its updates and notice when it's uninstalled
+SOURCE_MARK = "X-Buffet-Menu-Source"
 BUTTON_END = "end"        # the Buffet button at the right of the header bar, next to the window buttons
 BUTTON_START = "start"    # at the far left, where a menu bar's File menu would be
 # Where the Buffet button goes until it's chosen in the settings window. Only a choice made there is saved, so that a
@@ -355,20 +357,27 @@ def write_launcher(button_side=None):
     os.chmod(LAUNCHER, 0o755)
 
 
-def enable(app):
-    """Gives an application the Buffet menu: a copy of its menu entry in the user's applications, that
-    starts it through the launcher. The applications menu, panel launchers and the file manager use it from then on."""
-    if not os.path.exists(LAUNCHER):
-        write_launcher()
-    info = DesktopAppInfo.new(app)
-    source = info.get_filename()
-    target = os.path.join(APPLICATIONS_DIR, app)
+def system_entry(app):
+    """The installed menu entry of an application, by its id, leaving out the user's own applications folder (where
+    the copies are): None if it's not installed. An id with dashes may be in a subfolder: kde4-app.desktop can be
+    kde4/app.desktop."""
+    name = app
+    names = [name]
+    while "-" in name:
+        name = name.replace("-", "/", 1)
+        names.append(name)
+    for data_dir in GLib.get_system_data_dirs():
+        for name in names:
+            path = os.path.join(data_dir, "applications", name)
+            if os.path.isfile(path) and os.path.abspath(path) != os.path.abspath(os.path.join(APPLICATIONS_DIR, app)):
+                return path
+    return None
+
+
+def buffet_entry(source, app):
+    """The text of the copy of a menu entry that starts the application through the launcher."""
     keyfile = GLib.KeyFile()
     keyfile.load_from_file(source, GLib.KeyFileFlags.KEEP_COMMENTS | GLib.KeyFileFlags.KEEP_TRANSLATIONS)
-    if os.path.abspath(source) == os.path.abspath(target):
-        # The user's own entry: kept, to put back when the Buffet menu is removed
-        os.makedirs(BACKUP_DIR, exist_ok=True)
-        shutil.copy2(source, os.path.join(BACKUP_DIR, app))
     groups, _length = keyfile.get_groups()
     for group in groups:
         command = key_value(keyfile, group, "Exec")
@@ -378,8 +387,65 @@ def enable(app):
     if key_value(keyfile, "Desktop Entry", "DBusActivatable") is not None:
         keyfile.set_boolean("Desktop Entry", "DBusActivatable", False)
     keyfile.set_boolean("Desktop Entry", MARK, True)
+    keyfile.set_string("Desktop Entry", SOURCE_MARK, os.path.abspath(source))
+    return keyfile.to_data()[0]
+
+
+def write_entry(target, text):
     os.makedirs(APPLICATIONS_DIR, exist_ok=True)
-    keyfile.save_to_file(target)
+    temporary = target + ".new"
+    with open(temporary, "w", encoding="utf-8") as output:
+        output.write(text)
+    os.replace(temporary, target)
+
+
+def enable(app):
+    """Gives an application the Buffet menu: a copy of its menu entry in the user's applications, that
+    starts it through the launcher. The applications menu, panel launchers and the file manager use it from then on."""
+    if not os.path.exists(LAUNCHER):
+        write_launcher()
+    info = DesktopAppInfo.new(app)
+    source = info.get_filename()
+    target = os.path.join(APPLICATIONS_DIR, app)
+    if os.path.abspath(source) == os.path.abspath(target):
+        # The user's own entry: kept, to put back when the Buffet menu is removed
+        os.makedirs(BACKUP_DIR, exist_ok=True)
+        shutil.copy2(source, os.path.join(BACKUP_DIR, app))
+    write_entry(target, buffet_entry(source, app))
+
+
+def refresh_entries():
+    """Keeps the copies up to date with the installed menu entries they were made from: an application's update can
+    change its command, actions or translations. The copy of an application that's been uninstalled is removed, so
+    it doesn't stay in the applications menu. Copies of the user's own entries are left as they are. Returns the
+    applications whose copy changed or was removed."""
+    changed = []
+    for app in buffet_apps():
+        target = os.path.join(APPLICATIONS_DIR, app)
+        if os.path.exists(os.path.join(BACKUP_DIR, app)):
+            continue
+        try:
+            keyfile = GLib.KeyFile()
+            keyfile.load_from_file(target, GLib.KeyFileFlags.KEEP_COMMENTS | GLib.KeyFileFlags.KEEP_TRANSLATIONS)
+            recorded = key_value(keyfile, "Desktop Entry", SOURCE_MARK)
+            source = recorded if recorded and os.path.isfile(recorded) else system_entry(app)
+            if source is None:
+                # Uninstalled: only when the entry it was made from is known to be gone. A copy made by an earlier
+                # version doesn't say where it came from, and the folders searched can depend on how Buffet Menu
+                # was started, so it stays
+                if recorded:
+                    os.remove(target)
+                    changed.append(app)
+                continue
+            text = buffet_entry(source, app)
+            with open(target, encoding="utf-8") as current:
+                if current.read() == text:
+                    continue
+            write_entry(target, text)
+            changed.append(app)
+        except (GLib.Error, OSError):
+            pass
+    return changed
 
 
 def enable_starting_apps():
@@ -509,6 +575,33 @@ class BuffetMenuApp(Gtk.Application):
         self.registrar = None
         self.loaded = {}   # the menus loaded before, by window: (bus name, path) → RemoteMenu, the latest last
 
+    def watch_installed_entries(self):
+        """Refreshes the copies when applications are installed, updated or removed while Buffet Menu runs."""
+        self.entry_monitors = []
+        self.entry_refresh = None
+        for data_dir in GLib.get_system_data_dirs():
+            folder = os.path.join(data_dir, "applications")
+            if not os.path.isdir(folder):
+                continue
+            try:
+                monitor = Gio.File.new_for_path(folder).monitor_directory(Gio.FileMonitorFlags.NONE, None)
+            except GLib.Error:
+                continue
+            monitor.connect("changed", self.on_installed_entries_changed)
+            self.entry_monitors.append(monitor)
+
+    def on_installed_entries_changed(self, *_args):
+        # An installation changes many files at once: refreshed once, when it's done
+        if self.entry_refresh:
+            GLib.source_remove(self.entry_refresh)
+        self.entry_refresh = GLib.timeout_add_seconds(3, self.refresh_entries_now)
+
+    def refresh_entries_now(self):
+        self.entry_refresh = None
+        if refresh_entries() and self.window:
+            self.window.refresh()
+        return GLib.SOURCE_REMOVE
+
     def do_startup(self):
         Gtk.Application.do_startup(self)
         buffet.set_up_style()
@@ -534,6 +627,8 @@ class BuffetMenuApp(Gtk.Application):
         # The settings window's icon (in the window list and Alt+Tab)
         Gtk.Window.set_default_icon_name(APP_ICON_NAME)
         write_launcher()
+        refresh_entries()
+        self.watch_installed_entries()
         # The Buffet button of the header bar module asks for a window's menus with this action
         show_window = Gio.SimpleAction.new("show-window", GLib.VariantType.new("u"))
         show_window.connect("activate", lambda _action, xid: self.show_menu(False, xid.get_uint32()))
