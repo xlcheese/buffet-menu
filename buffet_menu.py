@@ -14,7 +14,6 @@ Needs: sudo apt install appmenu-gtk3-module gir1.2-keybinder-3.0
 """
 
 import glob
-import json
 import os
 import re
 import shlex
@@ -140,11 +139,16 @@ def load_settings():
     # button-side, once chosen: where the Buffet button goes in the applications' header bars, "end" (at the right,
     # next to the window buttons) or "start" (at the far left). See chosen_button_side()
     settings = {"shortcut": DEFAULT_SHORTCUT, "apps": {}}
-    try:
-        with open(SETTINGS_FILE, encoding="utf-8") as source:
-            settings.update(json.load(source))
-    except (OSError, ValueError):
-        pass
+    settings.update(buffet.read_json(SETTINGS_FILE))
+    # Anything of the wrong kind (a file edited by hand, or from another version) is set back to its default
+    if not isinstance(settings["shortcut"], str):
+        settings["shortcut"] = DEFAULT_SHORTCUT
+    if not isinstance(settings["apps"], dict):
+        settings["apps"] = {}
+    settings["apps"] = {app: entry for app, entry in settings["apps"].items() if isinstance(entry, dict)}
+    for key in ("starting-apps-done", "start-at-login-chosen"):
+        if key in settings and not isinstance(settings[key], bool):
+            del settings[key]
     # The icon in the panel and the Header bar switch, which earlier versions had
     settings.pop("panel-icon", None)
     settings.pop("header-bar", None)
@@ -152,20 +156,19 @@ def load_settings():
 
 
 def save_settings(settings):
-    os.makedirs(CONFIG_DIR, exist_ok=True)
-    with open(SETTINGS_FILE, "w", encoding="utf-8") as target:
-        json.dump(settings, target, indent=1)
+    buffet.write_json(SETTINGS_FILE, settings, indent=1)
 
 
 def app_settings(settings, app):
     """The settings of an application's Buffet menu, as the test window's preferences have them, with the
     number of menus it has (once its menu has been opened)."""
-    entry = settings["apps"].setdefault(app, {})
-    for key, value in buffet.DEFAULT_SETTINGS.items():
-        entry.setdefault(key, value)
-    entry.setdefault("menus", None)
-    entry.setdefault("no-menu-bar", False)
-    entry.setdefault("own-header-bar", False)
+    entry = buffet.checked_settings(settings["apps"].setdefault(app, {}))
+    menus = entry.get("menus")
+    if not isinstance(menus, int) or isinstance(menus, bool) or menus < 0:
+        entry["menus"] = None
+    for key in ("no-menu-bar", "own-header-bar"):
+        if not isinstance(entry.get(key), bool):
+            entry[key] = False
     return entry
 
 
