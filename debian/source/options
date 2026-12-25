@@ -1,4 +1,6 @@
-# not needed to build the package: kept out of the source upload
+# not needed to build the package: kept out of the source upload. The bare tar-ignore keeps dpkg-source's usual
+# exclusions too (.git, .gitignore…), which naming others would otherwise replace
+tar-ignore
 tar-ignore = "screenshots"
 tar-ignore = "docs"
 tar-ignore = ".github"
