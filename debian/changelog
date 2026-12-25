@@ -1,11 +1,24 @@
-buffet-menu (0.1.3.1) noble; urgency=medium
+buffet-menu (0.1.4) noble; urgency=medium
 
-  * The package depends on any Python 3 from 3.10 on, not on the build's
-    own python3.12, so the .deb on GitHub installs on Linux Mint 27 (Ubuntu
-    26.04) too, as the package in the xl-apps PPA does. Nothing else
-    changes.
+  * The copies of the applications' menu entries, which give them the
+    Buffet menu, now follow the installed entries: an application's update
+    (a new command, actions or translations) reaches its copy, and the copy
+    of an uninstalled application is removed, so it doesn't stay in the
+    applications menu. This happens when Buffet Menu starts, and a few
+    seconds after applications are installed, updated or removed while it
+    runs. The user's own menu entries are left as they are.
+  * A settings file of the wrong shape (edited by hand, or from another
+    version) no longer stops Buffet Menu: anything wrong is set back to its
+    default. Settings and menu entries are saved through a temporary file,
+    so they're never left half written.
+  * The .deb on GitHub depends on any Python 3 from 3.10 on, as the PPA's
+    package already did, so it installs on Linux Mint 27 (Ubuntu 26.04) too.
+  * The test window and the Buffet Menu Challenge use the current Buffet
+    menu and its defaults: the button at the far left, and rows stacked up,
+    packed.
+  * Tests, run with the build for every change.
 
- -- Wesley Hayslip <xl_cheese@hotmail.com>  Fri, 25 Dec 2026 01:20:55 -0000
+ -- Wesley Hayslip <xl_cheese@hotmail.com>  Fri, 25 Dec 2026 03:24:50 -0000
 
 buffet-menu (0.1.3) noble; urgency=medium
 

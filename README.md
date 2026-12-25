@@ -53,7 +53,7 @@ Or download the `.deb` from the [latest release](https://github.com/xlcheese/buf
 and install it (updates are then by hand):
 
 ```bash
-sudo apt install ./buffet-menu_0.1.3.1_amd64.deb
+sudo apt install ./buffet-menu_0.1.4_amd64.deb
 ```
 
 Either way, apt installs what it needs with it (`appmenu-gtk3-module`, `gir1.2-keybinder-3.0`). Then:
