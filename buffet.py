@@ -90,32 +90,55 @@ DEFAULT_SETTINGS = {"layout": None, "per-row": 4, "width": WIDTH_WINDOW, "no-roo
 SETTINGS_FILE = os.path.join(GLib.get_user_config_dir(), "buffet-menu-test", "settings.json")
 
 
-def load_settings():
-    settings = dict(DEFAULT_SETTINGS)
-    try:
-        with open(SETTINGS_FILE, encoding="utf-8") as source:
-            settings.update(json.load(source))
-    except (OSError, ValueError):
-        pass
+SETTING_CHOICES = {"layout": (None, LAYOUT_EQUAL, LAYOUT_FILL, LAYOUT_TWO_ROWS, LAYOUT_FIXED),
+                   "width": (WIDTH_WINDOW, WIDTH_SCREEN), "no-room": (NO_ROOM_MOVE, NO_ROOM_ROWS),
+                   "rows": (ROWS_LINED, ROWS_STACKED, ROWS_PACKED),
+                   "shortcuts": (SHORTCUTS_SHOW, SHORTCUTS_TOOLTIP, SHORTCUTS_HIDE)}
+
+
+def checked_settings(settings):
+    """A Buffet menu's settings with each one that's missing or isn't one of its choices (a file edited by hand, or
+    from another version) set to its default: they're used as they are from then on."""
     # Choices of earlier versions of the test window
-    if settings["layout"] == "row":
+    if settings.get("layout") == "row":
         settings["layout"], settings["width"] = LAYOUT_EQUAL, WIDTH_SCREEN
-    if settings["layout"] not in (LAYOUT_EQUAL, LAYOUT_FILL, LAYOUT_TWO_ROWS, LAYOUT_FIXED):
-        settings["layout"] = None
-    if settings["width"] not in (WIDTH_WINDOW, WIDTH_SCREEN):
-        settings["width"] = WIDTH_WINDOW
-    if settings["no-room"] not in (NO_ROOM_MOVE, NO_ROOM_ROWS):
-        settings["no-room"] = NO_ROOM_MOVE
-    if settings["rows"] not in (ROWS_LINED, ROWS_STACKED, ROWS_PACKED):
-        settings["rows"] = ROWS_LINED
+    for key, choices in SETTING_CHOICES.items():
+        if key not in settings or settings[key] not in choices:
+            settings[key] = DEFAULT_SETTINGS[key]
+    per_row = settings.get("per-row")
+    if not isinstance(per_row, int) or isinstance(per_row, bool) or per_row < 1:
+        settings["per-row"] = DEFAULT_SETTINGS["per-row"]
     settings.pop("too-big", None)
     return settings
 
 
+def read_json(path):
+    """The object in a JSON file, or an empty one if the file is missing, unreadable or holds something else."""
+    try:
+        with open(path, encoding="utf-8") as source:
+            data = json.load(source)
+    except (OSError, ValueError):
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
+def write_json(path, data, **options):
+    """Writes a JSON file through a temporary one, so that it's never left half written."""
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    temporary = path + ".new"
+    with open(temporary, "w", encoding="utf-8") as target:
+        json.dump(data, target, **options)
+    os.replace(temporary, path)
+
+
+def load_settings():
+    settings = dict(DEFAULT_SETTINGS)
+    settings.update(read_json(SETTINGS_FILE))
+    return checked_settings(settings)
+
+
 def save_settings(settings):
-    os.makedirs(os.path.dirname(SETTINGS_FILE), exist_ok=True)
-    with open(SETTINGS_FILE, "w", encoding="utf-8") as target:
-        json.dump(settings, target)
+    write_json(SETTINGS_FILE, settings)
 
 # A check box or radio button in a menu item: a 16 px indicator with 2 px before it and 6 px after it, as in Mint-Y
 TOGGLE_SIZE, TOGGLE_BEFORE, TOGGLE_AFTER = 16, 2, 6
